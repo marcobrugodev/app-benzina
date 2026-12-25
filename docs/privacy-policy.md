@@ -5,7 +5,7 @@ Ultimo aggiornamento: [DATA]
 > Prima di pubblicare: sostituisci le parti tra parentesi quadre e controlla che il testo corrisponda alla versione dell'app pubblicata. È una bozza preparata sul funzionamento dell'app, non una consulenza legale.
 
 ## Chi è il titolare
-CarburAuto è sviluppata da [NOME E COGNOME o RAGIONE SOCIALE]. Per qualsiasi domanda sulla privacy scrivi a [INDIRIZZO EMAIL].
+CarburAuto è sviluppata da MarcoBrugo. Per qualsiasi domanda sulla privacy scrivi a marcobrugodev@gmail.com.
 
 ## In breve
 - Non serve registrarsi. Raccogliamo solo le segnalazioni sui distributori, con un codice casuale al posto del nome.
@@ -23,7 +23,7 @@ Quando apri un distributore, l'app legge le segnalazioni degli altri utenti. Per
 
 Se segnali un problema salviamo: il distributore, il tipo di problema, data e ora e il codice casuale. Gli altri utenti vedono solo quante persone hanno segnalato e quando. Prima dell'invio l'app controlla sul telefono che tu sia vicino al distributore: la tua posizione non viene inviata, ma la segnalazione fa capire che eri nei dintorni.
 
-Puoi annullare una tua segnalazione dall'app finché è visibile: viene cancellata. Le altre smettono di essere mostrate dopo un periodo tra 1 e 60 giorni, secondo il tipo, e sono cancellate entro [PERIODO, ad esempio 12 mesi]. Disinstallando l'app perdi il codice e non possiamo più collegarti alle segnalazioni fatte.
+Puoi annullare una tua segnalazione dall'app finché è visibile: viene cancellata. Le altre smettono di essere mostrate dopo un periodo tra 1 e 60 giorni, secondo il tipo, e sono cancellate entro 12 mesi. Disinstallando l'app perdi il codice e non possiamo più collegarti alle segnalazioni fatte.
 
 I dati sono conservati su Google Cloud Firestore, a Milano; l'accesso anonimo è gestito da Firebase Authentication, che può trattare anche l'indirizzo IP e operare fuori dall'Unione europea. Google agisce per nostro conto. Informativa: https://firebase.google.com/support/privacy
 

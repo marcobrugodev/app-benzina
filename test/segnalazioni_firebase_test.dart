@@ -14,6 +14,8 @@ void main() {
   late DateTime ora;
   late int statoRinnovo;
   Object righe = <Object>[];
+  Object scadute = <Object>[];
+  late int statoCommit;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -21,6 +23,8 @@ void main() {
     richieste = [];
     ora = DateTime(2026, 12, 24, 9);
     statoRinnovo = 200;
+    statoCommit = 200;
+    scadute = <Object>[];
     righe = [
       {'readTime': 'x'},
     ];
@@ -57,8 +61,14 @@ void main() {
         );
       }
       return http.Response(
-        jsonEncode(via.endsWith('runQuery') ? righe : <String, Object>{}),
-        200,
+        jsonEncode(
+          !via.endsWith('runQuery')
+              ? <String, Object>{}
+              : r.body.contains('LESS_THAN')
+              ? scadute
+              : righe,
+        ),
+        via.endsWith('commit') ? statoCommit : 200,
       );
     }),
   );
@@ -118,6 +128,51 @@ void main() {
     await archivio().leggi(1);
     expect((quante('signUp'), quante('/token')), (1, 2));
   });
+
+  test(
+    'una volta a settimana cancella le segnalazioni oltre i 335 giorni',
+    () async {
+      scadute = [
+        {
+          'document': {
+            'name': 'x/segnalazioni/7_a',
+            'fields': <String, Object>{},
+          },
+        },
+        {
+          'document': {
+            'name': 'x/segnalazioni/8_b',
+            'fields': <String, Object>{},
+          },
+        },
+      ];
+      final a = archivio();
+      await a.leggi(1);
+      await pumpEventQueue();
+      final domanda = richieste.singleWhere(
+        (r) => r.body.contains('LESS_THAN'),
+      );
+      expect(
+        domanda.body,
+        contains(
+          ora.subtract(const Duration(days: 335)).toUtc().toIso8601String(),
+        ),
+      );
+      expect(jsonDecode(richieste.last.body)['writes'], [
+        {'delete': 'x/segnalazioni/7_a'},
+        {'delete': 'x/segnalazioni/8_b'},
+      ]);
+      await a.leggi(2);
+      await pumpEventQueue();
+      expect(quante('commit'), 1);
+      // Se il server rifiuta, la lettura funziona lo stesso.
+      ora = ora.add(const Duration(days: 8));
+      statoCommit = 403;
+      expect(await a.leggi(3), isEmpty);
+      await pumpEventQueue();
+      expect(quante('commit'), 2);
+    },
+  );
 
   test('codice scaduto: nuovo accesso; servizio giù: errore', () async {
     p.rinnovoAnonimo = 'vecchio';

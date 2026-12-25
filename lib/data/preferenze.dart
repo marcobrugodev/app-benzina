@@ -112,6 +112,10 @@ class Preferenze {
   String? get rinnovoAnonimo => _p.getString('anonimo_rinnovo');
   set rinnovoAnonimo(String? v) => _testo('anonimo_rinnovo', v);
 
+  /// Ultima volta che questo telefono ha cercato segnalazioni da cancellare.
+  int get ultimaPulizia => _p.getInt('ultima_pulizia') ?? 0;
+  set ultimaPulizia(int v) => _p.setInt('ultima_pulizia', v);
+
   void _testo(String chiave, String? v) =>
       v == null ? _p.remove(chiave) : _p.setString(chiave, v);
 

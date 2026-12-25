@@ -29,16 +29,18 @@ service cloud.firestore {
         && id == string(request.resource.data.distributore) + '_' + request.auth.uid
         && request.resource.data.problema in ['prezzo', 'chiusa', 'senzaCarburante', 'disuso', 'aPosto']
         && request.resource.data.quando == request.time;
-      allow delete: if request.auth != null && resource.data.autore == request.auth.uid;
+      allow delete: if request.auth != null
+        && (resource.data.autore == request.auth.uid
+          || request.time > resource.data.quando + duration.value(330, 'd'));
     }
   }
 }
 ```
 
-Una persona ha un solo documento per distributore: può cambiarlo o cancellarlo, non moltiplicarlo. La vicinanza la controlla l'app, non il server: chi modifica l'app può aggirarla.
+Una persona ha un solo documento per distributore: può cambiarlo o cancellarlo, non moltiplicarlo. Dopo 330 giorni chiunque può cancellare un documento: così l'app, una volta a settimana per telefono, elimina quelli scaduti e rispettiamo i 12 mesi scritti nella privacy (la scadenza automatica di Firestore richiede la fatturazione). Se per mesi nessuno usa l'app, la pulizia va fatta a mano. La vicinanza la controlla l'app, non il server: chi modifica l'app può aggirarla.
 
 ## Prima di pubblicare
 - Completare `docs/privacy-policy.md` (parti tra parentesi) e compilare il modulo "Sicurezza dei dati" del Play Store: codice casuale, distributore, tipo di problema e ora.
-- Decidere come cancellare le segnalazioni vecchie: oggi non si vedono più, ma restano nel database.
+- Pubblicare le regole qui sopra: senza, la pulizia delle segnalazioni vecchie viene rifiutata.
 - Controllare che `SEGNALAZIONI_PROVA` non sia nella configurazione.
 - Limitare la chiave all'app, quando c'è l'identificativo definitivo.

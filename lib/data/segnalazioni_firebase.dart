@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -22,6 +23,11 @@ class SegnalazioniFirebase implements ArchivioSegnalazioni {
 
   static const _attesa = Duration(seconds: 10);
   static const _aPosto = 'aPosto';
+
+  /// La privacy promette la cancellazione entro 12 mesi. Le regole del
+  /// database la permettono a tutti dopo 330 giorni: qui un po' di margine.
+  static const _conservazione = Duration(days: 335);
+  static const _ogniQuanto = Duration(days: 7);
 
   final Preferenze _preferenze;
   final String _chiave, _documenti;
@@ -56,11 +62,50 @@ class SegnalazioniFirebase implements ArchivioSegnalazioni {
         'limit': 100,
       },
     }) as List;
+    unawaited(_pulisci());
     return [
       for (final r in righe)
         if (r case {'document': {'fields': final Map<String, dynamic> campi}})
           ?_segnalazione(campi),
     ];
+  }
+
+  /// Cancella un po' di segnalazioni scadute, di chiunque siano: il piano
+  /// gratuito di Firestore non lo fa da solo. Se non riesce si riprova la
+  /// settimana dopo; chi usa l'app non se ne accorge.
+  Future<void> _pulisci() async {
+    final ora = adesso();
+    final ultima = DateTime.fromMillisecondsSinceEpoch(
+      _preferenze.ultimaPulizia,
+    );
+    if (ora.difference(ultima).abs() < _ogniQuanto) return;
+    _preferenze.ultimaPulizia = ora.millisecondsSinceEpoch;
+    try {
+      final limite = ora.subtract(_conservazione).toUtc().toIso8601String();
+      final righe = await _firestore('runQuery', {
+        'structuredQuery': {
+          'from': [
+            {'collectionId': 'segnalazioni'},
+          ],
+          'where': {
+            'fieldFilter': {
+              'field': {'fieldPath': 'quando'},
+              'op': 'LESS_THAN',
+              'value': {'timestampValue': limite},
+            },
+          },
+          'limit': 50,
+        },
+      }) as List;
+      final scadute = [
+        for (final r in righe)
+          if (r case {'document': {'name': final String nome}})
+            {'delete': nome},
+      ];
+      if (scadute.isNotEmpty) await _firestore('commit', {'writes': scadute});
+    } on Object {
+      return;
+    }
   }
 
   static Segnalazione? _segnalazione(Map<String, dynamic> campi) {
