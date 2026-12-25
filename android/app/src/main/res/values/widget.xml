@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_nome">Prezzi dei preferiti</string>
+    <string name="widget_descrizione">I prezzi dei tuoi distributori preferiti, sempre a vista</string>
+    <string name="widget_vuoto">Apri l\'app e tocca la stella di un distributore per vederlo qui</string>
+    <color name="widget_sfondo">#FFFFFF</color>
+    <color name="widget_testo">#14130F</color>
+    <color name="widget_tenue">#55524A</color>
+</resources>

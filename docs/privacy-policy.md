@@ -43,7 +43,7 @@ Nello Spazio Economico Europeo, nel Regno Unito e in Svizzera ti chiediamo prima
 - Come Google usa i dati: https://policies.google.com/technologies/partner-sites
 
 ### Prezzi dei carburanti (GitHub Pages)
-L'app scarica i prezzi da pagine ospitate su GitHub, che può registrare l'indirizzo IP per motivi di sicurezza. Non inviamo a GitHub la tua posizione né le tue scelte. Informativa: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
+L'app scarica i prezzi da pagine ospitate su GitHub, che può registrare l'indirizzo IP per motivi di sicurezza. Non inviamo a GitHub la tua posizione. Se apri l'andamento di un prezzo, o usi il riquadro dei preferiti sulla schermata del telefono, l'app scarica un file che riguarda una quarantina di distributori, tra cui il tuo: GitHub vede quale file, non quale distributore. Il riquadro lo fa ogni 6 ore anche ad app chiusa. Informativa: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
 
 ### App di navigazione
 Quando tocchi "Indicazioni" le coordinate del distributore passano all'app che hai scelto (ad esempio Google Maps o Waze). Per un viaggio con le soste, partenza, soste e arrivo passano a Google Maps. L'app che si apre applica la propria informativa.

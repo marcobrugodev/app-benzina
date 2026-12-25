@@ -5,12 +5,14 @@ import 'package:path_provider/path_provider.dart';
 import 'configurazione.dart';
 import 'data/archivio_dati.dart';
 import 'data/archivio_segnalazioni.dart';
+import 'data/archivio_storico.dart';
 import 'data/preferenze.dart';
 import 'data/ricerca_indirizzi.dart';
 import 'data/segnalazioni_firebase.dart';
 import 'data/servizio_posizione.dart';
 import 'data/servizio_pubblicita.dart';
 import 'data/servizio_recensione.dart';
+import 'data/servizio_widget.dart';
 import 'ui/impostazioni/impostazioni_view_model.dart';
 import 'ui/mappa/mappa_libre.dart';
 import 'ui/mappa/mappa_page.dart';
@@ -36,6 +38,11 @@ Future<void> main() async {
         preferenze: preferenze,
         servizioPosizione: ServizioPosizione(),
         indirizzi: RicercaIndirizzi(),
+        storico: switch (Configurazione.indirizzoDati) {
+          final i? => ArchivioStorico(i),
+          null => null,
+        },
+        widget: ServizioWidget(preferenze, Configurazione.indirizzoDati),
       ),
       impostazioni: ImpostazioniViewModel(preferenze),
       pubblicita: ServizioPubblicita(),

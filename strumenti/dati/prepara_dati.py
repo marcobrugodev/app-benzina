@@ -31,6 +31,8 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import storico
+
 URL_ANAGRAFICA = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
 URL_PREZZI = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
 
@@ -281,7 +283,7 @@ licenza <a href="https://www.dati.gov.it/iodl/2.0/">IODL 2.0</a>. Dati rielabora
 """
 
 
-def scrivi(dati: dict, uscita: Path) -> dict:
+def scrivi(dati: dict, uscita: Path, archivi: list[str] | None = None) -> dict:
     uscita.mkdir(parents=True, exist_ok=True)
     corpo = json.dumps(dati, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     versione = {
@@ -291,6 +293,8 @@ def scrivi(dati: dict, uscita: Path) -> dict:
         "byte": len(corpo),
         "impianti": len(dati["impianti"]),
     }
+    if archivi is not None:
+        versione["storico"] = archivi
     (uscita / "dati.json").write_bytes(corpo)
     (uscita / "versione.json").write_text(json.dumps(versione), encoding="utf-8")
     (uscita / "index.html").write_text(PAGINA.format(data=dati["data"]), encoding="utf-8")
@@ -314,6 +318,33 @@ def scarica(url: str, tentativi: int = 4, attesa: float = 20) -> bytes:
                 raise DatiNonValidi(f"impossibile scaricare {url}") from errore
             time.sleep(attesa * numero)
     raise AssertionError("irraggiungibile")
+
+
+def scarica_facoltativo(url: str, tentativi: int = 3) -> bytes | None:
+    """Come scarica, ma None se il file non esiste (404)."""
+    for numero in range(1, tentativi + 1):
+        try:
+            richiesta = urllib.request.Request(url, headers={"User-Agent": "dati-carburanti/1.0"})
+            with urllib.request.urlopen(richiesta, timeout=90) as risposta:
+                return risposta.read()
+        except OSError as errore:
+            if isinstance(errore, urllib.error.HTTPError) and errore.code == 404:
+                return None
+            if numero == tentativi:
+                raise
+            time.sleep(10 * numero)
+    raise AssertionError("irraggiungibile")
+
+
+def prepara_storico(dati: dict, precedente: str) -> dict:
+    # L'aggiunta finale evita una copia vecchia rimasta nella cache.
+    indirizzo = precedente.replace("versione.json", "storico.json.gz")
+    try:
+        contenuto = scarica_facoltativo(f"{indirizzo}?t={int(time.time())}")
+    except OSError as errore:
+        # Ripartire da zero cancellerebbe i giorni raccolti finora.
+        raise DatiNonValidi(f"storico online non leggibile: {errore}") from errore
+    return storico.aggiorna(storico.leggi(contenuto), dati, scarica_facoltativo)
 
 
 def leggi_precedente(url: str) -> dict | None:
@@ -342,11 +373,15 @@ def main(argomenti: list[str] | None = None) -> int:
         dati = costruisci(anagrafica, prezzi)
         precedente = leggi_precedente(a.precedente) if a.precedente else None
         controlla_rispetto_a(dati, precedente)
-        versione = scrivi(dati, a.uscita)
+        passato = prepara_storico(dati, a.precedente) if a.precedente else None
+        versione = scrivi(dati, a.uscita, passato["archivi"] if passato else None)
+        if passato:
+            storico.scrivi(passato, dati, a.uscita, ANOMALO_SOTTO, ANOMALO_SOPRA)
     except DatiNonValidi as errore:
         print(f"ERRORE: {errore}. Online restano i dati precedenti.", file=sys.stderr)
         return 1
-    da_pubblicare = not precedente or precedente.get("sha256") != versione["sha256"]
+    da_pubblicare = not precedente or any(
+        precedente.get(c) != versione.get(c) for c in ("sha256", "storico"))
     print(f"Dati del {versione['data']}: {versione['impianti']} impianti, {versione['byte']} byte")
     print(f"da_pubblicare={str(da_pubblicare).lower()}")
     if os.environ.get("GITHUB_OUTPUT"):

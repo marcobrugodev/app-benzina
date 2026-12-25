@@ -22,6 +22,11 @@ class VoceElenco {
   };
 }
 
+/// Comunicato negli ultimi tre giorni, contati dal giorno dei dati: quelli
+/// del ministero escono il giorno dopo.
+bool recente(Prezzo p, DateTime data) =>
+    !p.comunicato.isBefore(DateTime(data.year, data.month, data.day - 2));
+
 /// Distributori attorno a un punto, filtrati e ordinati.
 ///
 /// Con [preferiti] si vedono solo quelli, a qualunque distanza: chi li ha
@@ -34,6 +39,7 @@ List<VoceElenco> creaElenco({
   required OrdineElenco ordine,
   Set<int>? preferiti,
   bool soloSelf = false,
+  bool soloRecenti = false,
   String? marca,
 }) {
   if (centro == null && preferiti == null) return const [];
@@ -48,6 +54,7 @@ List<VoceElenco> creaElenco({
     if (preferiti == null && km! > raggioKm) continue;
     final r = confronto.risultato(d);
     if (soloSelf && !(r?.prezzo.self ?? false)) continue;
+    if (soloRecenti && !(r != null && recente(r.prezzo, dati.data))) continue;
     voci.add(VoceElenco(d, r, km));
   }
   int perDistanza(VoceElenco a, VoceElenco b) =>

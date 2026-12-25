@@ -738,6 +738,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       onNaviga: () => _naviga(d),
       onChiudi: _chiudiPannello,
       onVeicolo: () => scegliVeicolo(context, widget.impostazioni),
+      storico: _vm.storico?.leggi,
       avvisi: switch (_segnalazioni) {
         final s? => AvvisiSegnalazioni(s),
         null => null,

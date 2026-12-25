@@ -100,6 +100,9 @@ class Preferenze {
       ? _p.remove('altezza_banner')
       : _p.setDouble('altezza_banner', v);
 
+  /// Letto dal riquadro sulla schermata del telefono (WidgetPreferiti.kt).
+  Future<void> salvaWidget(String v) => _p.setString('widget', v);
+
   String get segnalazioniDiProva => _p.getString('segnalazioni_prova') ?? '{}';
   set segnalazioniDiProva(String v) => _p.setString('segnalazioni_prova', v);
 

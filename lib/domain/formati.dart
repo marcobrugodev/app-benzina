@@ -19,6 +19,10 @@ String testoNumero(double v) =>
 String testoData(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
+/// "3 set"
+String testoGiornoMese(DateTime d) =>
+    '${d.day} ${const ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'][d.month - 1]}';
+
 String testoDataOra(DateTime d) =>
     '${testoData(d)} alle ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 

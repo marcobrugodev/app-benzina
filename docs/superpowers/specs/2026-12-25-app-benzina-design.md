@@ -67,3 +67,10 @@ Dopo ogni tappa: `flutter analyze`, `flutter test`, prova dell'utente. Test per 
 ## Segnalazioni e recensione
 - Segnalazioni: prezzo diverso, chiuso, senza carburante, in disuso. Una a persona per distributore, solo entro 500 m, modificabile e annullabile. Una persona = dubbio, due = avviso in evidenza. Scadono dopo 2, 2, 1 e 60 giorni; "È a posto" smentisce quelle precedenti. Il prezzo ufficiale non cambia mai. Servizio online previsto: Firebase.
 - Recensione: dopo 5 aperture e 3 giorni, chiudendo un distributore; ogni 120 giorni, al massimo tre volte. Spenta finché l'app non è sullo store.
+
+## Storico, prezzi recenti e widget (decisi il 25/12/2026)
+- Andamento: nel pannello, toccando un carburante si apre sotto il suo grafico (self, o servito se il self manca); ritoccando si chiude. Uno alla volta.
+- Dati: ultimi 180 giorni, solo i cambi di prezzo. Ogni giorno si aggiunge il file del MIMIT; quando esce l'archivio di un trimestre si riempiono i giorni mancanti. I giorni senza dati sono tratteggiati, mai inventati.
+- Pubblicazione: 500 file `storico/N.json` (N = id % 500) più `storico.json.gz`, da cui riparte il giro del giorno dopo.
+- Filtro "Prezzi recenti" nell'elenco: comunicati negli ultimi tre giorni dei dati.
+- Widget Android: fino a 6 preferiti, dal meno caro, per il carburante scelto nell'app; si aggiorna da solo ogni 6 ore. Su iPhone andrà rifatto in Swift.

@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/confronto.dart';
 import '../../domain/formati.dart';
 import '../../domain/modelli.dart';
+import '../../domain/storico.dart';
 import '../../domain/veicolo.dart';
 import '../tema.dart';
+import 'andamento.dart';
 import 'tasto_preferito.dart';
 import 'trascinabile.dart';
 
@@ -24,6 +28,7 @@ class PannelloDistributore extends StatelessWidget {
     required this.onChiudi,
     required this.onVeicolo,
     this.onMappa,
+    this.storico,
     this.avvisi,
     this.segnala,
   });
@@ -48,6 +53,9 @@ class PannelloDistributore extends StatelessWidget {
 
   /// Porta al distributore sulla mappa; null se la si sta già guardando.
   final VoidCallback? onMappa;
+
+  /// Prezzi passati; null se non disponibili in questa versione.
+  final LeggiStorico? storico;
 
   /// Segnalazioni degli utenti e tasto per farne una; null se spente.
   final Widget? avvisi, segnala;
@@ -79,7 +87,13 @@ class PannelloDistributore extends StatelessWidget {
                   ?avvisi,
                   if (risultato case final r?) _Evidenza(r, gruppo),
                   if (risultato case final r?) _pieno(context, r.prezzo),
-                  _Tabella(distributore, gruppo, adesso),
+                  _Tabella(
+                    distributore,
+                    gruppo,
+                    adesso,
+                    storico,
+                    key: ValueKey(distributore.id),
+                  ),
                   ?segnala,
                 ],
               ),
@@ -309,82 +323,179 @@ class _Evidenza extends StatelessWidget {
   }
 }
 
-/// Tutti i carburanti, con self, servito e data.
-class _Tabella extends StatelessWidget {
-  const _Tabella(this.distributore, this.gruppo, this.adesso);
+/// Tutti i carburanti, con self, servito e data. Toccandone uno si apre
+/// sotto il suo andamento.
+class _Tabella extends StatefulWidget {
+  const _Tabella(
+    this.distributore,
+    this.gruppo,
+    this.adesso,
+    this.storico, {
+    super.key,
+  });
 
   final Distributore distributore;
   final String gruppo;
   final DateTime adesso;
+  final LeggiStorico? storico;
 
   @override
-  Widget build(BuildContext context) {
-    final perNome = <String, List<Prezzo>>{};
-    for (final p in distributore.prezzi) {
-      perNome.putIfAbsent(p.carburante.nome, () => []).add(p);
-    }
-    final tenue = Theme.of(context).colorScheme.onSurfaceVariant;
-    final intestazione = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w700,
-      color: tenue,
+  State<_Tabella> createState() => _TabellaState();
+}
+
+class _TabellaState extends State<_Tabella> {
+  String? _aperto;
+  final _grafici = <String, GlobalKey>{};
+
+  /// Aprendo un carburante in fondo, il grafico resterebbe nascosto sotto.
+  void _mostraGrafico() {
+    final c = _grafici[_aperto]?.currentContext;
+    if (c == null) return;
+    Scrollable.ensureVisible(
+      c,
+      duration: durata(context, 200),
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
-    return Table(
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      columnWidths: const {
-        0: FlexColumnWidth(),
-        1: IntrinsicColumnWidth(),
-        2: IntrinsicColumnWidth(),
-      },
-      children: [
-        TableRow(
-          children: [
-            const SizedBox(height: 28),
-            _cella(Text('Self', style: intestazione)),
-            _cella(Text('Servito', style: intestazione)),
-          ],
-        ),
-        for (final MapEntry(key: nome, value: prezzi) in perNome.entries)
-          TableRow(
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: tenue.withValues(alpha: 0.2)),
-              ),
+  }
+
+  DateTime get adesso => widget.adesso;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, spazio) {
+      final perNome = <String, List<Prezzo>>{};
+      for (final p in widget.distributore.prezzi) {
+        perNome.putIfAbsent(p.carburante.nome, () => []).add(p);
+      }
+      final tenue = Theme.of(context).colorScheme.onSurfaceVariant;
+      final intestazione = TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: tenue,
+      );
+      // Colonne uguali in tutte le righe, anche con il testo ingrandito.
+      final colonna = math.min(
+        MediaQuery.textScalerOf(context).scale(18) * 3.6,
+        spazio.maxWidth * 0.26,
+      );
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                const Spacer(),
+                _cella(colonna, Text('Self', style: intestazione)),
+                _cella(colonna, Text('Servito', style: intestazione)),
+              ],
             ),
-            children: [
-              Padding(
+          ),
+          for (final MapEntry(key: nome, value: prezzi) in perNome.entries)
+            _riga(context, nome, prezzi, colonna, tenue),
+        ],
+      );
+    },
+  );
+
+  Widget _riga(
+    BuildContext context,
+    String nome,
+    List<Prezzo> prezzi,
+    double colonna,
+    Color tenue,
+  ) {
+    final gruppo = prezzi.first.carburante.gruppo;
+    final aperto = _aperto == nome;
+    final leggi = widget.storico;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: tenue.withValues(alpha: 0.2))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: leggi != null,
+            expanded: leggi == null ? null : aperto,
+            onTapHint: leggi == null
+                ? null
+                : 'vedere come è cambiato il prezzo',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: leggi == null
+                  ? null
+                  : () => setState(() => _aperto = aperto ? null : nome),
+              child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(
-                      Gruppi.alChilo(prezzi.first.carburante.gruppo)
-                          ? '$nome (al kg)'
-                          : nome,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: prezzi.first.carburante.gruppo == gruppo
-                            ? FontWeight.w800
-                            : FontWeight.w500,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  Gruppi.alChilo(gruppo)
+                                      ? '$nome (al kg)'
+                                      : nome,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: gruppo == widget.gruppo
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              if (leggi != null) ...[
+                                const SizedBox(width: 6),
+                                Icon(
+                                  aperto ? Icons.expand_less : Icons.show_chart,
+                                  size: 20,
+                                  color: tenue,
+                                ),
+                              ],
+                            ],
+                          ),
+                          Text(
+                            _data(prezzi),
+                            style: TextStyle(fontSize: 13, color: tenue),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      _data(prezzi),
-                      style: TextStyle(fontSize: 13, color: tenue),
-                    ),
+                    for (final self in [true, false])
+                      _cella(
+                        colonna,
+                        _prezzo(
+                          prezzi.where((p) => p.self == self).firstOrNull,
+                          tenue,
+                        ),
+                      ),
                   ],
                 ),
               ),
-              for (final self in [true, false])
-                _cella(
-                  _prezzo(
-                    prezzi.where((p) => p.self == self).firstOrNull,
-                    tenue,
-                  ),
-                ),
-            ],
+            ),
           ),
-      ],
+          if (leggi != null)
+            AnimatedSize(
+              onEnd: _mostraGrafico,
+              duration: durata(context, 200),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: aperto
+                  ? AndamentoPrezzo(
+                      key: _grafici[nome] ??= GlobalKey(),
+                      id: widget.distributore.id,
+                      carburante: nome,
+                      self: prezzi.any((p) => p.self),
+                      leggi: leggi,
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+        ],
+      ),
     );
   }
 
@@ -396,9 +507,13 @@ class _Tabella extends StatelessWidget {
     return '${vecchio ? 'Vecchio: aggiornato il' : 'Aggiornato il'} ${testoDataOra(ultimo)}';
   }
 
-  static Widget _cella(Widget figlio) => Padding(
-    padding: const EdgeInsets.only(left: 16),
-    child: Align(alignment: Alignment.centerRight, child: figlio),
+  static Widget _cella(double larghezza, Widget figlio) => SizedBox(
+    width: larghezza,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: figlio,
+    ),
   );
 
   Widget _prezzo(Prezzo? p, Color tenue) {

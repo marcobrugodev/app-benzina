@@ -142,6 +142,11 @@ class ElencoDistributori extends StatelessWidget {
           onTap: () => _vm.mostraSoloSelf(!_vm.soloSelf),
         ),
         _Filtro(
+          testo: 'Prezzi recenti',
+          attivo: _vm.soloRecenti,
+          onTap: () => _vm.mostraSoloRecenti(!_vm.soloRecenti),
+        ),
+        _Filtro(
           testo: _vm.marca ?? 'Marca',
           attivo: _vm.marca != null,
           menu: true,
@@ -178,7 +183,8 @@ class ElencoDistributori extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       child: Text(
         [
-          '${quanti == 1 ? '1 distributore' : '$quanti distributori'} $dove',
+          '${quanti == 1 ? '1 distributore' : '$quanti distributori'} $dove'
+              '${_vm.soloRecenti ? ', prezzi degli ultimi 3 giorni' : ''}',
           'Fonte: MIMIT - Osservaprezzi Carburanti'
               '${data == null ? '' : ' · ${testoData(data)}'}'
               '${_vm.aggiornamentoFallito ? ' · non in linea' : ''}',
@@ -225,9 +231,13 @@ class ElencoDistributori extends StatelessWidget {
       icona: Icons.search_off,
       testo: 'Nessun distributore con queste scelte.',
       azioni: {
-        if (_vm.soloSelf || _vm.marca != null || _vm.soloPreferiti)
+        if (_vm.soloSelf ||
+            _vm.soloRecenti ||
+            _vm.marca != null ||
+            _vm.soloPreferiti)
           'Togli i filtri': () {
             _vm.mostraSoloSelf(false);
+            _vm.mostraSoloRecenti(false);
             _vm.scegliMarca(null);
             _vm.mostraSoloPreferiti(false);
           },

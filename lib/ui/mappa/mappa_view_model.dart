@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/archivio_dati.dart';
+import '../../data/archivio_storico.dart';
 import '../../data/preferenze.dart';
 import '../../data/ricerca_indirizzi.dart';
 import '../../data/servizio_posizione.dart';
+import '../../data/servizio_widget.dart';
 import '../../domain/comuni.dart';
 import '../../domain/confronto.dart';
 import '../../domain/elenco.dart';
@@ -17,6 +19,8 @@ class MappaViewModel extends ChangeNotifier {
     required this.preferenze,
     required this.servizioPosizione,
     this.indirizzi,
+    this.storico,
+    this.widget,
     this.adesso = DateTime.now,
   }) : _gruppo = preferenze.gruppo,
        _preferiti = preferenze.preferiti,
@@ -29,6 +33,10 @@ class MappaViewModel extends ChangeNotifier {
 
   /// Null: si cercano solo le città.
   final RicercaIndirizzi? indirizzi;
+
+  /// Prezzi passati e riquadro sulla schermata del telefono; null se spenti.
+  final ArchivioStorico? storico;
+  final ServizioWidget? widget;
   final DateTime Function() adesso;
 
   static const intervalloAggiornamento = Duration(hours: 1);
@@ -91,6 +99,9 @@ class MappaViewModel extends ChangeNotifier {
 
   bool _soloSelf = false;
   bool get soloSelf => _soloSelf;
+
+  bool _soloRecenti = false;
+  bool get soloRecenti => _soloRecenti;
 
   String? _marca;
   String? get marca => _marca;
@@ -165,7 +176,25 @@ class MappaViewModel extends ChangeNotifier {
         adesso: adesso(),
       );
     }
+    _aggiornaWidget();
     notifyListeners();
+  }
+
+  void _aggiornaWidget() {
+    final dati = _dati, confronto = _confronto;
+    if (widget == null || dati == null || confronto == null) return;
+    widget!.mostra(
+      gruppo: _gruppo,
+      data: dati.data,
+      voci: creaElenco(
+        dati: dati,
+        confronto: confronto,
+        centro: null,
+        raggioKm: 0,
+        ordine: OrdineElenco.prezzo,
+        preferiti: _preferiti,
+      ),
+    );
   }
 
   void scegliGruppo(String gruppo) {
@@ -185,6 +214,7 @@ class MappaViewModel extends ChangeNotifier {
         ? ({..._preferiti}..remove(d.id))
         : {..._preferiti, d.id};
     preferenze.preferiti = _preferiti;
+    _aggiornaWidget();
     notifyListeners();
   }
 
@@ -205,6 +235,11 @@ class MappaViewModel extends ChangeNotifier {
 
   void mostraSoloSelf(bool v) {
     _soloSelf = v;
+    notifyListeners();
+  }
+
+  void mostraSoloRecenti(bool v) {
+    _soloRecenti = v;
     notifyListeners();
   }
 
@@ -230,6 +265,7 @@ class MappaViewModel extends ChangeNotifier {
       ordine: _ordine,
       preferiti: _soloPreferiti ? _preferiti : null,
       soloSelf: _soloSelf,
+      soloRecenti: _soloRecenti,
       marca: ogniMarca ? null : _marca,
     );
   }
