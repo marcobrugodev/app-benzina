@@ -512,12 +512,16 @@ class TastoGalleggiante extends StatelessWidget {
               spacing: 8,
               children: [
                 Icon(icona, color: davanti),
-                Text(
-                  testo,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: davanti,
+                Flexible(
+                  child: Text(
+                    testo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: davanti,
+                    ),
                   ),
                 ),
               ],

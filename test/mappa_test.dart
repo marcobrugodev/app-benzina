@@ -65,18 +65,19 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    if (cartellaSchermate.isEmpty) return;
-    WidgetsApp.debugAllowBannerOverride = false;
-    final radice =
-        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
-    Future<ByteData> leggi(String f) async =>
-        ByteData.sublistView(File('$radice/$f').readAsBytesSync());
+    // Sempre il carattere vero: quello dei test è molto più largo.
     final barlow = FontLoader('Barlow Semi Condensed');
     for (final peso in ['Medium', 'Bold', 'ExtraBold']) {
       final f = File('assets/caratteri/BarlowSemiCondensed-$peso.ttf');
       barlow.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
     }
     await barlow.load();
+    if (cartellaSchermate.isEmpty) return;
+    WidgetsApp.debugAllowBannerOverride = false;
+    final radice =
+        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    Future<ByteData> leggi(String f) async =>
+        ByteData.sublistView(File('$radice/$f').readAsBytesSync());
     await (FontLoader('Roboto')
           ..addFont(leggi('roboto-regular.ttf'))
           ..addFont(leggi('roboto-medium.ttf'))
@@ -342,27 +343,32 @@ void main() {
     expect(find.textContaining('vicino a Bologna'), findsOneWidget);
   });
 
-  testWidgets('telefono piccolo e testo grande: niente fuori posto', (t) async {
-    final vm = await avvia(
+  for (final scala in [1.5, 2.0]) {
+    testWidgets('telefono piccolo e testo a $scala: niente fuori posto', (
       t,
-      _Posizione(EsitoPosizione.trovata, bologna),
-      veicolo: const Veicolo(nome: 'Panda', capacita: 37),
-    );
-    t.view.physicalSize = const Size(720, 1280);
-    t.view.devicePixelRatio = 2;
-    t.platformDispatcher.textScaleFactorTestValue = 1.5;
-    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-    await attendi(t);
-    expect(t.takeException(), isNull);
-    expect(find.text('Preferiti').hitTestable(), findsOneWidget);
-    await t.tap(find.text('Elenco'));
-    await attendi(t);
-    expect(t.takeException(), isNull);
-    await scatta(t, 'n-piccolo');
-    vm.seleziona(vm.elenco().first.distributore);
-    await attendi(t);
-    expect(t.takeException(), isNull);
-  });
+    ) async {
+      final vm = await avvia(
+        t,
+        _Posizione(EsitoPosizione.trovata, bologna),
+        veicolo: const Veicolo(nome: 'Panda', capacita: 37),
+      );
+      t.view.physicalSize = const Size(720, 1280);
+      t.view.devicePixelRatio = 2;
+      t.platformDispatcher.textScaleFactorTestValue = scala;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await attendi(t);
+      expect(t.takeException(), isNull);
+      await scatta(t, 'n-mappa-$scala');
+      expect(find.text('Preferiti').hitTestable(), findsOneWidget);
+      await t.tap(find.text('Elenco'));
+      await attendi(t);
+      expect(t.takeException(), isNull);
+      await scatta(t, 'n-piccolo-$scala');
+      vm.seleziona(vm.elenco().first.distributore);
+      await attendi(t);
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('cambiando veicolo cambia il carburante', (t) async {
     final vm = await avvia(

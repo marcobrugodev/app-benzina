@@ -317,11 +317,13 @@ class _Risultato extends StatelessWidget {
           label: const Text('Vedi sulla mappa'),
         ),
         if (v.convenienti.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.only(top: 16),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
             child: Text(
-              'Altri a buon prezzo lungo la strada',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              v.soste.isEmpty
+                  ? 'A buon prezzo lungo la strada'
+                  : 'Altri a buon prezzo lungo la strada',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
           for (final t in v.convenienti)
@@ -406,7 +408,9 @@ class _RigaTappa extends StatelessWidget {
                       ),
                     Text(
                       [
-                        'dopo ${t.dove.km.round()} km',
+                        t.dove.km < 1.5
+                            ? 'vicino alla partenza'
+                            : 'dopo ${t.dove.km.round()} km',
                         if (d.autostrada)
                           'in autostrada'
                         else if (minuti >= 1)

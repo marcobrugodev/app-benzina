@@ -71,7 +71,10 @@ ThemeData creaTema(Brightness luminosita) {
   return ThemeData(
     colorScheme: schema,
     fontFamily: carattere,
-    appBarTheme: const AppBarTheme(scrolledUnderElevation: 0),
+    appBarTheme: AppBarTheme(
+      backgroundColor: schema.surface,
+      scrolledUnderElevation: 0,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: giallo,

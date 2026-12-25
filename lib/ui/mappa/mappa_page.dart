@@ -565,8 +565,21 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
             ],
           ),
         ),
-        Positioned(left: 12, right: 16, bottom: 56, child: _tastiMappa()),
-        Positioned(left: 0, right: 0, bottom: 0, child: _fonte()),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 16, 12),
+                child: _tastiMappa(),
+              ),
+              _fonte(),
+            ],
+          ),
+        ),
         if (_elenco)
           Positioned.fill(
             // Copre la mappa, che resta viva sotto: tornando è già pronta.
@@ -670,12 +683,22 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
                 ),
               ),
             ),
-            TextButton.icon(
-              style: TextButton.styleFrom(minimumSize: const Size(56, 56)),
-              onPressed: _apriViaggio,
-              icon: const Icon(Icons.route),
-              label: const Text('Viaggio'),
-            ),
+            // Con lo schermo stretto o il testo grande resta solo il simbolo.
+            if (MediaQuery.sizeOf(context).width <
+                220 + MediaQuery.textScalerOf(context).scale(130))
+              IconButton(
+                tooltip: 'Viaggio',
+                constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+                onPressed: _apriViaggio,
+                icon: const Icon(Icons.route),
+              )
+            else
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(56, 56)),
+                onPressed: _apriViaggio,
+                icon: const Icon(Icons.route),
+                label: const Text('Viaggio'),
+              ),
             IconButton(
               tooltip: 'Impostazioni',
               constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
@@ -792,7 +815,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
             '\nMappa: OpenFreeMap © OpenMapTiles, dati OpenStreetMap',
           ].join(),
           textAlign: TextAlign.center,
-          maxLines: 3,
+          // Sempre intera: i crediti sono obbligatori.
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.5),
           style: const TextStyle(fontSize: 12),
         ),
       ),
