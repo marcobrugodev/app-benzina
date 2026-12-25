@@ -1,0 +1,90 @@
+# Ogni giorno scarica i prezzi dal MIMIT, li controlla e li pubblica su
+# GitHub Pages. Se i file sono vuoti o rotti il lavoro fallisce (GitHub avvisa
+# per email) e online restano i dati del giorno prima.
+name: Dati carburanti
+
+on:
+  schedule:
+    # Orari UTC. Il MIMIT pubblica verso le 7:50 UTC; il secondo giro serve
+    # se il primo e' arrivato troppo presto o e' fallito.
+    - cron: "37 8 * * *"
+    - cron: "7 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dati
+  cancel-in-progress: false
+
+jobs:
+  prepara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      da_pubblicare: ${{ steps.dati.outputs.da_pubblicare }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Prova lo script
+        run: python -m unittest discover -s strumenti/dati
+      - id: pagine
+        uses: actions/configure-pages@v6
+      - id: dati
+        name: Scarica, controlla e alleggerisce
+        env:
+          INDIRIZZO: ${{ steps.pagine.outputs.base_url }}
+        run: |
+          python strumenti/dati/prepara_dati.py \
+            --uscita pubblicazione \
+            --precedente "$INDIRIZZO/versione.json"
+      - if: steps.dati.outputs.da_pubblicare == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: pubblicazione
+
+  pubblica:
+    needs: prepara
+    if: needs.prepara.outputs.da_pubblicare == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.sito.outputs.page_url }}
+    steps:
+      - id: sito
+        uses: actions/deploy-pages@v5
+
+  # GitHub sospende i lavori programmati dopo 60 giorni senza modifiche al
+  # repository: se l'ultima ha piu' di 45 giorni ne registriamo una piccola.
+  mantieni_attivo:
+    if: always()
+    needs: prepara
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Registra attivita' se il repository e' fermo
+        run: |
+          ultimo=$(git log -1 --format=%ct)
+          giorni=$(( ($(date +%s) - ultimo) / 86400 ))
+          echo "Ultima modifica: $giorni giorni fa"
+          if [ "$giorni" -ge 45 ]; then
+            date -u +%F > .github/ultima-attivita.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/ultima-attivita.txt
+            git commit -m "Mantiene attivo l'aggiornamento giornaliero"
+            git push
+          fi

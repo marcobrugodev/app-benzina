@@ -1,0 +1,4 @@
+# Copia questo file con il nome "chiavi.properties" (stessa cartella) e
+# inserisci i tuoi valori. chiavi.properties non viene mai caricato su GitHub.
+# Solo per la versione pubblicata; togli il cancelletto quando hai l'ID AdMob.
+#ADMOB_APP_ID=ca-app-pub-0000000000000000~0000000000

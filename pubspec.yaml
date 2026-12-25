@@ -1,0 +1,31 @@
+name: app_benzina
+description: "Mappa dei prezzi dei carburanti in Italia."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  geolocator: ^14.2.0
+  google_mobile_ads: ^9.3.0
+  http: ^1.7.0
+  maplibre_gl: ^0.28.1
+  material_ui: ^1.1.0
+  path_provider: ^2.1.7
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/dati_iniziali.bin
+    - assets/mappa_chiara.json
+    - assets/mappa_scura.json
