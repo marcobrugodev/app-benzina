@@ -67,6 +67,12 @@ void main() {
         '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
     Future<ByteData> leggi(String f) async =>
         ByteData.sublistView(File('$radice/$f').readAsBytesSync());
+    final barlow = FontLoader('Barlow Semi Condensed');
+    for (final peso in ['Medium', 'Bold', 'ExtraBold']) {
+      final f = File('assets/caratteri/BarlowSemiCondensed-$peso.ttf');
+      barlow.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+    await barlow.load();
     await (FontLoader('Roboto')
           ..addFont(leggi('roboto-regular.ttf'))
           ..addFont(leggi('roboto-medium.ttf'))
@@ -197,7 +203,7 @@ void main() {
     await attendi(t);
     expect('d${vm.selezionato!.id}', scelto.chiave);
     expect(find.byType(PannelloDistributore), findsOneWidget);
-    expect(find.text('Naviga').hitTestable(), findsOneWidget);
+    expect(find.text('Indicazioni').hitTestable(), findsOneWidget);
     expect(
       (mappa.camera.value.lat, mappa.camera.value.lon),
       (scelto.lat, scelto.lon),

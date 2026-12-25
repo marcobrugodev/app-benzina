@@ -94,7 +94,7 @@ class _Tasto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
-    final davanti = scelto ? colori.onPrimary : colori.onSurface;
+    final davanti = scelto ? colori.onPrimaryContainer : colori.onSurface;
     return Semantics(
       button: true,
       selected: scelto,
@@ -102,11 +102,11 @@ class _Tasto extends StatelessWidget {
         duration: durata(context, 180),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: scelto ? colori.primary : colori.surface,
-          borderRadius: BorderRadius.circular(24),
+          color: scelto ? colori.primaryContainer : colori.surface,
+          borderRadius: BorderRadius.circular(12),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x330F172A),
+              color: Color(0x3314130F),
               blurRadius: 8,
               offset: Offset(0, 2),
             ),
@@ -115,7 +115,7 @@ class _Tasto extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
@@ -128,7 +128,7 @@ class _Tasto extends StatelessWidget {
                       testo,
                       style: TextStyle(
                         color: davanti,
-                        fontSize: 16,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

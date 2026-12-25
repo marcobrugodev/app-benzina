@@ -5,6 +5,7 @@ import '../../data/preferenze.dart';
 import '../../data/servizio_posizione.dart';
 import '../../domain/comuni.dart';
 import '../../domain/confronto.dart';
+import '../../domain/elenco.dart';
 import '../../domain/modelli.dart';
 
 enum StatoDati { caricamento, pronti, errore }
@@ -15,7 +16,10 @@ class MappaViewModel extends ChangeNotifier {
     required this.preferenze,
     required this.servizioPosizione,
     this.adesso = DateTime.now,
-  }) : _gruppo = preferenze.gruppo;
+  }) : _gruppo = preferenze.gruppo,
+       _preferiti = preferenze.preferiti,
+       _ordine = preferenze.ordineElenco,
+       _raggio = preferenze.raggioElenco;
 
   final ArchivioDati archivio;
   final Preferenze preferenze;
@@ -50,6 +54,41 @@ class MappaViewModel extends ChangeNotifier {
 
   EsitoPosizione? _esitoPosizione;
   EsitoPosizione? get esitoPosizione => _esitoPosizione;
+
+  Comune? _citta;
+
+  /// Città cercata; null se ci si riferisce alla propria posizione.
+  Comune? get citta => _citta;
+
+  /// Punto da cui si misurano le distanze nell'elenco.
+  Punto? get riferimento => switch (_citta) {
+    final c? => (lat: c.lat, lon: c.lon),
+    null => _posizione,
+  };
+
+  Set<int> _preferiti;
+
+  /// Un insieme nuovo a ogni modifica, mai cambiato sul posto.
+  Set<int> get preferiti => _preferiti;
+
+  bool _soloPreferiti = false;
+
+  /// Vale sia per la mappa sia per l'elenco. Non si salva: riaprendo l'app
+  /// senza ricordarselo sembrerebbe che manchino i distributori.
+  bool get soloPreferiti => _soloPreferiti;
+
+  OrdineElenco _ordine;
+  OrdineElenco get ordine => _ordine;
+
+  static const raggi = [5, 10, 20, 50];
+  int _raggio;
+  int get raggio => _raggio;
+
+  bool _soloSelf = false;
+  bool get soloSelf => _soloSelf;
+
+  String? _marca;
+  String? get marca => _marca;
 
   bool _aggiornamentoFallito = false;
 
@@ -134,6 +173,60 @@ class MappaViewModel extends ChangeNotifier {
     if (d?.id == _selezionato?.id) return;
     _selezionato = d;
     notifyListeners();
+  }
+
+  void cambiaPreferito(Distributore d) {
+    _preferiti = _preferiti.contains(d.id)
+        ? ({..._preferiti}..remove(d.id))
+        : {..._preferiti, d.id};
+    preferenze.preferiti = _preferiti;
+    notifyListeners();
+  }
+
+  void mostraSoloPreferiti(bool v) {
+    _soloPreferiti = v;
+    notifyListeners();
+  }
+
+  void scegliOrdine(OrdineElenco v) {
+    preferenze.ordineElenco = _ordine = v;
+    notifyListeners();
+  }
+
+  void scegliRaggio(int v) {
+    preferenze.raggioElenco = _raggio = v;
+    notifyListeners();
+  }
+
+  void mostraSoloSelf(bool v) {
+    _soloSelf = v;
+    notifyListeners();
+  }
+
+  void scegliMarca(String? v) {
+    _marca = v;
+    notifyListeners();
+  }
+
+  void scegliCitta(Comune? v) {
+    _citta = v;
+    notifyListeners();
+  }
+
+  /// Le righe dell'elenco; [marca] si può ignorare per sapere quali proporre.
+  List<VoceElenco> elenco({bool ogniMarca = false}) {
+    final dati = _dati, confronto = _confronto;
+    if (dati == null || confronto == null) return const [];
+    return creaElenco(
+      dati: dati,
+      confronto: confronto,
+      centro: riferimento,
+      raggioKm: _raggio.toDouble(),
+      ordine: _ordine,
+      preferiti: _soloPreferiti ? _preferiti : null,
+      soloSelf: _soloSelf,
+      marca: ogniMarca ? null : _marca,
+    );
   }
 
   Future<Punto?> trovaPosizione() async {

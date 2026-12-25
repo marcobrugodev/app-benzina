@@ -34,7 +34,7 @@ Nello Spazio Economico Europeo, nel Regno Unito e in Svizzera ti chiediamo prima
 L'app scarica i prezzi da pagine ospitate su GitHub, che può registrare l'indirizzo IP per motivi di sicurezza. Non inviamo a GitHub la tua posizione né le tue scelte. Informativa: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
 
 ### App di navigazione
-Quando tocchi "Naviga" le coordinate del distributore passano all'app che hai scelto (ad esempio Google Maps o Waze), che applica la propria informativa.
+Quando tocchi "Indicazioni" le coordinate del distributore passano all'app che hai scelto (ad esempio Google Maps o Waze), che applica la propria informativa.
 
 ## Basi giuridiche
 - Posizione e pubblicità personalizzata: il tuo consenso.

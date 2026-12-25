@@ -104,8 +104,14 @@ void main() {
       );
       expect(find.text('Il pieno ti costa 89,95 €'), findsOneWidget);
       expect(find.text('Panda · 50 litri'), findsOneWidget);
-      expect(find.textContaining('Del 24/12/2026 alle 12:00'), findsWidgets);
-      expect(find.textContaining('Vecchio: del 01/11/2026'), findsOneWidget);
+      expect(
+        find.textContaining('Aggiornato il 24/12/2026 alle 12:00'),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('Vecchio: aggiornato il 01/11/2026'),
+        findsOneWidget,
+      );
       expect(find.text('1,2 km in linea d\'aria'), findsOneWidget);
     });
     testWidgets('servito segnalato e pieno in litri nascosto per il metano', (
@@ -134,7 +140,7 @@ void main() {
           ),
         ),
       );
-      await t.tap(find.text('Naviga'));
+      await t.tap(find.text('Indicazioni'));
       await t.tap(find.byTooltip('Chiudi'));
       expect((navigato, chiuso), (1, 1));
       expect(find.text('Scopri quanto ti costa il pieno'), findsOneWidget);
@@ -154,7 +160,7 @@ void main() {
           ),
         );
         expect(t.takeException(), isNull);
-        expect(find.text('Naviga').hitTestable(), findsOneWidget);
+        expect(find.text('Indicazioni').hitTestable(), findsOneWidget);
       },
     );
   });

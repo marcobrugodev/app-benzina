@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/elenco.dart';
 import '../domain/modelli.dart';
 import '../domain/veicolo.dart';
 
@@ -28,6 +29,21 @@ class Preferenze {
   Navigatore get navigatore =>
       _scelta(Navigatore.values, 'navigatore', Navigatore.googleMaps);
   set navigatore(Navigatore v) => _p.setString('navigatore', v.name);
+
+  /// Identificativi dei distributori preferiti.
+  Set<int> get preferiti => {
+    for (final id in _p.getStringList('preferiti') ?? const <String>[])
+      ?int.tryParse(id),
+  };
+  set preferiti(Set<int> v) =>
+      _p.setStringList('preferiti', [for (final id in v) '$id']);
+
+  OrdineElenco get ordineElenco =>
+      _scelta(OrdineElenco.values, 'elenco_ordine', OrdineElenco.distanza);
+  set ordineElenco(OrdineElenco v) => _p.setString('elenco_ordine', v.name);
+
+  int get raggioElenco => _p.getInt('elenco_raggio') ?? 10;
+  set raggioElenco(int v) => _p.setInt('elenco_raggio', v);
 
   Veicolo? get veicolo {
     final capacita = _p.getDouble('veicolo_capacita');

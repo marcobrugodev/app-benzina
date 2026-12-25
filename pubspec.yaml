@@ -29,3 +29,12 @@ flutter:
     - assets/dati_iniziali.bin
     - assets/mappa_chiara.json
     - assets/mappa_scura.json
+  fonts:
+    - family: Barlow Semi Condensed
+      fonts:
+        - asset: assets/caratteri/BarlowSemiCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/caratteri/BarlowSemiCondensed-Bold.ttf
+          weight: 700
+        - asset: assets/caratteri/BarlowSemiCondensed-ExtraBold.ttf
+          weight: 800

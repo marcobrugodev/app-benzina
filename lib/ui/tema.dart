@@ -33,32 +33,57 @@ extension AspettoEsito on Esito {
   };
 }
 
+/// Stile "Segnale": giallo e nero, come la segnaletica stradale.
+const giallo = Color(0xFFFFD60A);
+const inchiostro = Color(0xFF14130F);
+const carattere = 'Barlow Semi Condensed';
+
 ThemeData creaTema(Brightness luminosita) {
   final scuro = luminosita == Brightness.dark;
-  final schema =
-      ColorScheme.fromSeed(
-        seedColor: const Color(0xFF0B4F8A),
-        brightness: luminosita,
-      ).copyWith(
-        primary: scuro ? const Color(0xFF9CCBFF) : const Color(0xFF0B4F8A),
-        surface: scuro ? const Color(0xFF12171D) : Colors.white,
-        onSurface: scuro ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A),
+  // Il giallo su bianco non si legge: nel tema chiaro testi e icone sono
+  // neri e il giallo fa solo da sfondo.
+  final schema = ColorScheme.fromSeed(seedColor: giallo, brightness: luminosita)
+      .copyWith(
+        primary: scuro ? giallo : inchiostro,
+        onPrimary: scuro ? inchiostro : Colors.white,
+        primaryContainer: giallo,
+        onPrimaryContainer: inchiostro,
+        secondaryContainer: giallo,
+        onSecondaryContainer: inchiostro,
+        surface: scuro ? const Color(0xFF1B1A16) : Colors.white,
+        onSurface: scuro ? const Color(0xFFFFFBEB) : inchiostro,
+        onSurfaceVariant: scuro
+            ? const Color(0xFFCFC9B8)
+            : const Color(0xFF55524A),
       );
   const forma = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
+    borderRadius: BorderRadius.all(Radius.circular(12)),
+  );
+  const testoTasto = TextStyle(
+    fontFamily: carattere,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
   );
   return ThemeData(
     colorScheme: schema,
+    fontFamily: carattere,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: giallo,
+        foregroundColor: inchiostro,
         minimumSize: const Size(64, 56),
         shape: forma,
-        textStyle: const TextStyle(
-          fontFamily: 'Roboto',
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-        ),
+        textStyle: testoTasto,
       ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: forma,
+        textStyle: testoTasto.copyWith(fontSize: 17),
+      ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      shape: forma,
     ),
     inputDecorationTheme: const InputDecorationTheme(
       border: OutlineInputBorder(

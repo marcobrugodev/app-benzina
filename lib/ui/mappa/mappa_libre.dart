@@ -164,8 +164,8 @@ class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
     attributionEnabled: false,
     annotationOrder: const [],
     foregroundLoadColor: _r.scura
-        ? const Color(0xFF45516E)
-        : const Color(0xFFF8F4F0),
+        ? const Color(0xFF24231F)
+        : const Color(0xFFF2F0EA),
     onMapCreated: _creata,
     onStyleLoadedCallback: _stileCaricato,
     onCameraMove: (c) => _r.onMovimento((

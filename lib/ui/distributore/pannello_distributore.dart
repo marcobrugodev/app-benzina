@@ -5,6 +5,7 @@ import '../../domain/formati.dart';
 import '../../domain/modelli.dart';
 import '../../domain/veicolo.dart';
 import '../tema.dart';
+import 'tasto_preferito.dart';
 
 /// Tutto su un distributore, in un solo pannello.
 class PannelloDistributore extends StatelessWidget {
@@ -16,9 +17,12 @@ class PannelloDistributore extends StatelessWidget {
     required this.adesso,
     required this.veicolo,
     required this.distanza,
+    required this.preferito,
+    required this.onPreferito,
     required this.onNaviga,
     required this.onChiudi,
     required this.onVeicolo,
+    this.onMappa,
   });
 
   final Distributore distributore;
@@ -31,9 +35,14 @@ class PannelloDistributore extends StatelessWidget {
 
   /// Chilometri in linea d'aria; null se la posizione non è nota.
   final double? distanza;
+  final bool preferito;
+  final VoidCallback onPreferito;
   final VoidCallback onNaviga;
   final VoidCallback onChiudi;
   final VoidCallback onVeicolo;
+
+  /// Porta al distributore sulla mappa; null se la si sta già guardando.
+  final VoidCallback? onMappa;
 
   @override
   Widget build(BuildContext context) {
@@ -65,10 +74,32 @@ class PannelloDistributore extends StatelessWidget {
           Padding(
             // Distanza dal banner, per evitare tocchi involontari.
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: FilledButton.icon(
-              onPressed: onNaviga,
-              icon: const Icon(Icons.navigation),
-              label: const Text('Naviga'),
+            child: Row(
+              spacing: 12,
+              children: [
+                if (onMappa != null)
+                  IconButton.outlined(
+                    tooltip: 'Vedi sulla mappa',
+                    constraints: const BoxConstraints(
+                      minWidth: 56,
+                      minHeight: 56,
+                    ),
+                    style: IconButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: onMappa,
+                    icon: const Icon(Icons.map),
+                  ),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onNaviga,
+                    icon: const Icon(Icons.navigation),
+                    label: const Text('Indicazioni'),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -135,6 +166,7 @@ class PannelloDistributore extends StatelessWidget {
                     ),
                   ),
                 ),
+                TastoPreferito(attivo: preferito, onTap: onPreferito),
                 IconButton(
                   tooltip: 'Chiudi',
                   iconSize: 28,
@@ -230,7 +262,7 @@ class _Evidenza extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: r.esito.colore,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -357,7 +389,7 @@ class _Tabella extends StatelessWidget {
         .map((p) => p.comunicato)
         .reduce((a, b) => a.isAfter(b) ? a : b);
     final vecchio = prezzi.every((p) => p.vecchio(adesso));
-    return '${vecchio ? 'Vecchio: del' : 'Del'} ${testoDataOra(ultimo)}';
+    return '${vecchio ? 'Vecchio: aggiornato il' : 'Aggiornato il'} ${testoDataOra(ultimo)}';
   }
 
   static Widget _cella(Widget figlio) => Padding(

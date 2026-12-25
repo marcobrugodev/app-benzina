@@ -13,6 +13,7 @@ import '../../domain/modelli.dart';
 import '../../domain/raggruppamento.dart';
 import '../comuni/ricerca_comune.dart';
 import '../distributore/pannello_distributore.dart';
+import '../elenco/elenco_distributori.dart';
 import '../impostazioni/impostazioni_page.dart';
 import '../impostazioni/impostazioni_view_model.dart';
 import '../tema.dart';
@@ -64,6 +65,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   double? _livelloGruppi;
   Confronto? _confrontoDisegnato;
   int? _selezionatoDisegnato;
+  Set<int>? _preferitiDisegnati, _preferitiGruppi;
+  bool? _filtroDisegnato, _filtroGruppi;
+  bool _elenco = false;
   bool _avvisoPosizioneChiuso = false;
   bool _mappaToccata = false;
 
@@ -113,7 +117,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
 
   void _alCambiamento() {
     if (_vm.confronto != _confrontoDisegnato ||
-        _vm.selezionato?.id != _selezionatoDisegnato) {
+        _vm.selezionato?.id != _selezionatoDisegnato ||
+        _vm.preferiti != _preferitiDisegnati ||
+        _vm.soloPreferiti != _filtroDisegnato) {
       unawaited(_aggiornaSegnaposto());
     }
   }
@@ -144,6 +150,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     if (mappa == null || pittore == null || confronto == null) return;
     final numero = ++_disegno;
     final selezionato = _vm.selezionato;
+    final preferiti = _vm.preferiti, filtro = _vm.soloPreferiti;
     // Largo il doppio dello schermo: spostandosi i prezzi sono già pronti.
     final riquadro = Riquadro.intorno(
       _camera.lat,
@@ -153,8 +160,27 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       _spazio.height * 2,
     );
     final livello = livelloGruppi(_camera.zoom);
-    if (confronto != _confrontoGruppi || livello != _livelloGruppi) {
-      _gruppi = raggruppa(confronto.distributori, livello);
+    if (confronto != _confrontoGruppi ||
+        livello != _livelloGruppi ||
+        preferiti != _preferitiGruppi ||
+        filtro != _filtroGruppi) {
+      bool preferito(Distributore d) => preferiti.contains(d.id);
+      // Da vicino i preferiti restano fuori dai gruppi, che nasconderebbero
+      // la stellina.
+      final separati = !filtro && livello >= zoomPrezziNeiGruppi;
+      _gruppi = [
+        ...raggruppa(
+          confronto.distributori.where(
+            (d) => filtro ? preferito(d) : !separati || !preferito(d),
+          ),
+          livello,
+        ),
+        if (separati)
+          for (final d in confronto.distributori.where(preferito))
+            Gruppo(d.lat, d.lon, [d]),
+      ];
+      _preferitiGruppi = preferiti;
+      _filtroGruppi = filtro;
       _confrontoGruppi = confronto;
       _livelloGruppi = livello;
     }
@@ -174,6 +200,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
                 g.distributori.single,
                 confronto,
                 g.distributori.single.id == selezionato?.id,
+                preferiti.contains(g.distributori.single.id),
                 pittore,
               )
             : _segnapostoGruppo(g, confronto, pittore),
@@ -184,6 +211,8 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       _segnaposto = segnaposto;
       _confrontoDisegnato = confronto;
       _selezionatoDisegnato = selezionato?.id;
+      _preferitiDisegnati = preferiti;
+      _filtroDisegnato = filtro;
     });
   }
 
@@ -191,6 +220,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     Distributore d,
     Confronto confronto,
     bool selezionato,
+    bool preferito,
     PittoreSegnaposto pittore,
   ) async {
     final r = confronto.risultato(d)!;
@@ -203,9 +233,12 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
         r.esito,
         self: r.prezzo.self,
         selezionato: selezionato,
+        preferito: preferito,
       ),
-      // I convenienti sopra gli altri, il selezionato sopra tutti.
+      // Convenienti, poi preferiti, poi il selezionato sopra tutti.
       ordine: selezionato
+          ? 4
+          : preferito
           ? 3
           : r.esito == Esito.conveniente
           ? 2
@@ -251,6 +284,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     if (c == null || !mounted) return;
     _mappaToccata = true;
     _vm.seleziona(null);
+    _vm.scegliCitta(c);
     setState(() => _avvisoPosizioneChiuso = true);
     await _vaiA(c.lat, c.lon);
   }
@@ -261,8 +295,53 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     if (punto == null) {
       setState(() => _avvisoPosizioneChiuso = false);
     } else {
+      _vm.scegliCitta(null);
       await _vaiA(punto.lat, punto.lon);
     }
+  }
+
+  void _filtraPreferiti() {
+    final attivo = !_vm.soloPreferiti;
+    _vm.mostraSoloPreferiti(attivo);
+    final confronto = _vm.confronto;
+    if (!attivo || confronto == null) return;
+    final visibile = Riquadro.intorno(
+      _camera.lat,
+      _camera.lon,
+      _camera.zoom,
+      _spazio.width,
+      _spazio.height,
+    );
+    double lontananza(Distributore d) =>
+        distanzaKm(_camera.lat, _camera.lon, d.lat, d.lon);
+    final preferiti = confronto.distributori
+        .where((d) => _vm.preferiti.contains(d.id))
+        .toList();
+    // Se qui non ce ne sono, meglio andare al più vicino che lasciare la
+    // mappa vuota.
+    if (preferiti.isEmpty ||
+        preferiti.any((d) => visibile.contiene(d.lat, d.lon))) {
+      return;
+    }
+    final vicino = preferiti.reduce(
+      (a, b) => lontananza(a) <= lontananza(b) ? a : b,
+    );
+    unawaited(_vaiA(vicino.lat, vicino.lon));
+  }
+
+  void _apriElenco() {
+    _vm.seleziona(null);
+    setState(() => _elenco = true);
+    // Le distanze partono da dove si è adesso; senza permesso non si chiede.
+    if (_vm.posizione != null) unawaited(_vm.trovaPosizione());
+  }
+
+  void _tornaAllaMappa() => setState(() => _elenco = false);
+
+  void _vediSullaMappa(Distributore d) {
+    _tornaAllaMappa();
+    _mappaToccata = true;
+    unawaited(_vaiA(d.lat, d.lon, 15));
   }
 
   Future<void> _apriImpostazioni() => Navigator.of(context).push<void>(
@@ -291,9 +370,10 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     listenable: Listenable.merge([_vm, widget.impostazioni]),
     builder: (context, _) => PopScope(
       // Il tasto indietro chiude prima il pannello.
-      canPop: _vm.selezionato == null,
+      canPop: _vm.selezionato == null && !_elenco,
       onPopInvokedWithResult: (uscito, _) {
-        if (!uscito) _vm.seleziona(null);
+        if (uscito) return;
+        _vm.selezionato == null ? _tornaAllaMappa() : _vm.seleziona(null);
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // Icone della barra di stato leggibili sopra la mappa.
@@ -358,8 +438,22 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
             ],
           ),
         ),
-        Positioned(right: 16, bottom: 56, child: _tastoPosizione()),
+        Positioned(left: 12, right: 16, bottom: 56, child: _tastiMappa()),
         Positioned(left: 0, right: 0, bottom: 0, child: _fonte()),
+        if (_elenco)
+          Positioned.fill(
+            // Copre la mappa, che resta viva sotto: tornando è già pronta.
+            child: BlockSemantics(
+              child: ElencoDistributori(
+                viewModel: _vm,
+                veicolo: widget.impostazioni.veicolo,
+                barra: _barraRicerca(),
+                onCerca: _cerca,
+                onPosizione: _centraPosizione,
+                onMappa: _tornaAllaMappa,
+              ),
+            ),
+          ),
         Positioned(
           left: 0,
           right: 0,
@@ -404,6 +498,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       adesso: _vm.adesso(),
       veicolo: widget.impostazioni.veicolo,
       distanza: p == null ? null : distanzaKm(p.lat, p.lon, d.lat, d.lon),
+      preferito: _vm.preferiti.contains(d.id),
+      onPreferito: () => _vm.cambiaPreferito(d),
+      onMappa: _elenco ? () => _vediSullaMappa(d) : null,
       onNaviga: () => _naviga(d),
       onChiudi: () => _vm.seleziona(null),
       onVeicolo: _apriImpostazioni,
@@ -411,31 +508,34 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   }
 
   Widget _barraRicerca() {
+    final citta = _vm.citta;
     final colori = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Material(
         color: colori.surface,
         elevation: 3,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: Row(
           children: [
             Expanded(
               child: InkWell(
                 onTap: _cerca,
-                child: const Padding(
-                  padding: EdgeInsets.all(16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      Icon(Icons.search),
-                      SizedBox(width: 12),
+                      const Icon(Icons.search),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Cerca una città',
+                          _elenco && citta != null
+                              ? citta.nome
+                              : 'Cerca una città',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 18),
+                          style: const TextStyle(fontSize: 18),
                         ),
                       ),
                     ],
@@ -467,6 +567,19 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       case StatoDati.pronti:
         break;
     }
+    if (_vm.soloPreferiti &&
+        !(_vm.confronto?.distributori.any(
+              (d) => _vm.preferiti.contains(d.id),
+            ) ??
+            false)) {
+      return _Avviso(
+        testo: _vm.preferiti.isEmpty
+            ? 'Non hai ancora preferiti. Apri un distributore e tocca la '
+                  'stella.'
+            : 'Nessuno dei tuoi preferiti vende ${_vm.gruppo}.',
+        azioni: {'Mostra tutti': () => _vm.mostraSoloPreferiti(false)},
+      );
+    }
     final esito = _vm.esitoPosizione;
     if (esito == null ||
         esito == EsitoPosizione.trovata ||
@@ -489,6 +602,33 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       onChiudi: () => setState(() => _avvisoPosizioneChiuso = true),
     );
   }
+
+  Widget _tastiMappa() => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        // Con i caratteri grandi i tasti vanno uno sopra l'altro.
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            TastoGalleggiante(
+              icona: Icons.format_list_bulleted,
+              testo: 'Elenco',
+              onTap: _apriElenco,
+            ),
+            TastoGalleggiante(
+              icona: _vm.soloPreferiti ? Icons.star : Icons.star_border,
+              testo: 'Preferiti',
+              attivo: _vm.soloPreferiti,
+              onTap: _filtraPreferiti,
+            ),
+          ],
+        ),
+      ),
+      _tastoPosizione(),
+    ],
+  );
 
   Widget _tastoPosizione() {
     final colori = Theme.of(context).colorScheme;
@@ -544,7 +684,7 @@ class _Avviso extends StatelessWidget {
     child: Material(
       color: Theme.of(context).colorScheme.surface,
       elevation: 3,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         child: Row(
