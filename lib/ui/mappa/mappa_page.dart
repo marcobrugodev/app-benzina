@@ -111,8 +111,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final rapporto = MediaQuery.devicePixelRatioOf(context);
-    if (_pittore?.pixelRatio != rapporto) {
-      _pittore = PittoreSegnaposto(rapporto);
+    final scuro = Theme.of(context).brightness == Brightness.dark;
+    if (_pittore?.pixelRatio != rapporto || _pittore?.scuro != scuro) {
+      _pittore = PittoreSegnaposto(rapporto, scuro: scuro);
       unawaited(_aggiornaSegnaposto());
     }
   }

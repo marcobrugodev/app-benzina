@@ -59,7 +59,12 @@ class _BannerPubblicitaState extends State<BannerPubblicita> {
     final larghezza = _larghezza;
     if (_annuncio != null || larghezza == null || larghezza == 0) return;
     final numero = ++_richiesta;
-    final misura = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(larghezza);
+    // Quello "Large" è alto il doppio e ruba troppo spazio alla mappa.
+    final misura =
+        // ignore: deprecated_member_use
+        await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+          larghezza,
+        );
     if (!mounted || numero != _richiesta || misura == null) return;
     final annuncio = BannerAd(
       adUnitId: Configurazione.banner,

@@ -17,6 +17,7 @@ import 'package:app_benzina/main.dart';
 import 'package:app_benzina/ui/distributore/pannello_distributore.dart';
 import 'package:app_benzina/ui/impostazioni/impostazioni_view_model.dart';
 import 'package:app_benzina/ui/mappa/mappa_view_model.dart';
+import 'package:app_benzina/ui/mappa/segnaposto.dart';
 import 'package:app_benzina/ui/mappa/vista_mappa.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -369,6 +370,23 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  testWidgets('gruppi: disegno diverso per tema chiaro e scuro', (t) async {
+    await t.runAsync(() async {
+      for (final minimo in [null, 1787]) {
+        final chiaro = await PittoreSegnaposto(
+          1,
+          scuro: false,
+        ).gruppo(7, minimo: minimo);
+        final scuro = await PittoreSegnaposto(
+          1,
+          scuro: true,
+        ).gruppo(7, minimo: minimo);
+        expect(chiaro.nome, isNot(scuro.nome));
+        expect(chiaro.png, isNot(scuro.png));
+      }
+    });
+  });
 
   testWidgets('cambiando veicolo cambia il carburante', (t) async {
     final vm = await avvia(

@@ -81,7 +81,7 @@ double livelloGruppi(double zoom) =>
 
 /// Spazio occupato da un segnaposto, in pixel logici (larghezza, altezza).
 (double, double) ingombro(double livello) =>
-    livello < zoomPrezziNeiGruppi ? (66, 60) : (84, 50);
+    livello < zoomPrezziNeiGruppi ? (70, 70) : (96, 64);
 
 /// Unisce i distributori i cui segnaposto, a questo [livello] di zoom,
 /// finirebbero uno sopra l'altro.

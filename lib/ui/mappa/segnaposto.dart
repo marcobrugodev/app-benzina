@@ -11,9 +11,16 @@ import 'vista_mappa.dart';
 /// Disegna i segnaposto e li conserva: lo stesso prezzo con lo stesso colore
 /// si disegna una volta sola.
 class PittoreSegnaposto {
-  PittoreSegnaposto(this.pixelRatio);
+  PittoreSegnaposto(this.pixelRatio, {required this.scuro});
 
   final double pixelRatio;
+
+  /// Tema scuro: i gruppi sono neri; in quello chiaro giallo tenue.
+  final bool scuro;
+
+  Color get _fondoGruppo => scuro ? inchiostro : gialloTenue;
+  Color get _bordoGruppo => scuro ? Colors.white : gialloBordo;
+  Color get _numeroGruppo => scuro ? giallo : inchiostro;
   final _memoria = <String, Future<Icona>>{};
 
   static const _massimo = 1500;
@@ -33,10 +40,11 @@ class PittoreSegnaposto {
   Future<Icona> gruppo(int quanti, {int? minimo}) {
     // Da lontano i numeri esatti non servono: "1200+" si riusa di più.
     final testo = quanti < 100 ? '$quanti' : '${quanti ~/ 100 * 100}+';
+    final tema = scuro ? 's' : 'c';
     return minimo == null
-        ? _ricorda('g $testo', (nome) => _disegnaGruppo(nome, testo))
+        ? _ricorda('g $tema $testo', (nome) => _disegnaGruppo(nome, testo))
         : _ricorda(
-            'g $testo $minimo',
+            'g $tema $testo $minimo',
             (nome) => _disegnaGruppoPrezzo(nome, testo, minimo),
           );
   }
@@ -117,12 +125,12 @@ class PittoreSegnaposto {
   }
 
   Future<Icona> _disegnaGruppo(String nome, String testo) {
-    final scritta = _testo(testo, 15, FontWeight.w800, giallo);
+    final scritta = _testo(testo, 15, FontWeight.w800, _numeroGruppo);
     final lato = (scritta.width + 16).clamp(40.0, 66.0);
     return _immagine(nome, Size.square(lato), (tela) {
       final centro = Offset(lato / 2, lato / 2);
-      tela.drawCircle(centro, lato / 2, Paint()..color = Colors.white);
-      tela.drawCircle(centro, lato / 2 - 2, Paint()..color = inchiostro);
+      tela.drawCircle(centro, lato / 2, Paint()..color = _bordoGruppo);
+      tela.drawCircle(centro, lato / 2 - 2, Paint()..color = _fondoGruppo);
       scritta.paint(
         tela,
         centro - Offset(scritta.width / 2, scritta.height / 2),
@@ -132,12 +140,17 @@ class PittoreSegnaposto {
 
   /// Due righe: quanti distributori e da che prezzo si parte.
   Future<Icona> _disegnaGruppoPrezzo(String nome, String quanti, int minimo) {
-    final sopra = _testo('$quanti impianti', 12, FontWeight.w700);
+    final sopra = _testo(
+      '$quanti impianti',
+      12,
+      FontWeight.w700,
+      scuro ? Colors.white : const Color(0xFF55524A),
+    );
     final sotto = _testo(
       'da ${testoPrezzo(minimo)}',
       16,
       FontWeight.w800,
-      giallo,
+      _numeroGruppo,
     );
     final dimensione = Size(math.max(sopra.width, sotto.width) + 16, 44);
     return _immagine(nome, dimensione, (tela) {
@@ -145,8 +158,8 @@ class PittoreSegnaposto {
         (Offset.zero & dimensione).deflate(rientro),
         Radius.circular(9 - rientro),
       );
-      tela.drawRRect(forma(0), Paint()..color = Colors.white);
-      tela.drawRRect(forma(2), Paint()..color = inchiostro);
+      tela.drawRRect(forma(0), Paint()..color = _bordoGruppo);
+      tela.drawRRect(forma(2), Paint()..color = _fondoGruppo);
       sopra.paint(tela, Offset((dimensione.width - sopra.width) / 2, 8));
       sotto.paint(tela, Offset((dimensione.width - sotto.width) / 2, 22));
     });

@@ -36,6 +36,10 @@ extension AspettoEsito on Esito {
 /// Stile "Segnale": giallo e nero, come la segnaletica stradale.
 const giallo = Color(0xFFFFD60A);
 const inchiostro = Color(0xFF14130F);
+
+/// Gruppi di distributori sulla mappa chiara.
+const gialloTenue = Color(0xFFFFF3B8);
+const gialloBordo = Color(0xFFE0B400);
 const carattere = 'Barlow Semi Condensed';
 
 ThemeData creaTema(Brightness luminosita) {

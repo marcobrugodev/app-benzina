@@ -37,7 +37,7 @@ App semplice che si apre direttamente sulla mappa dei distributori italiani e mo
 - Meno di 3 prezzi confrontabili: nessun colore.
 
 ## Schermate
-1. Mappa: ricerca città (dai comuni nei dati, funziona senza rete), selettore carburante, segnaposto con prezzo, raggruppamento dei segnaposto che si sovrapporrebbero (da vicino il gruppo mostra anche "da X", il prezzo piu' basso), pulsante posizione, fonte e data, banner in basso che non copre nulla.
+1. Mappa: ricerca città (dai comuni nei dati, funziona senza rete), selettore carburante, segnaposto con prezzo, raggruppamento dei segnaposto che si sovrapporrebbero (da vicino il gruppo mostra anche "da X", il prezzo piu' basso), pulsante posizione, fonte e data, banner in basso (formato adattivo normale, non "Large") che non copre nulla; gruppi giallo tenue sulla mappa chiara, neri su quella scura.
 2. Pannello distributore: tutti i carburanti, data del prezzo, indirizzo, "Il pieno ti costa X €", tasto Indicazioni, stella dei preferiti.
 3. Elenco: stessi distributori in righe, per distanza o per prezzo; filtri preferiti, raggio, solo self, marca.
 4. Viaggio: partenza, arrivo, veicolo e carburante rimasto; soste più economiche, percorso sulla mappa, indicazioni con le tappe in Google Maps.
