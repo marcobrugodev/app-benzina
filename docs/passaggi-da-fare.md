@@ -34,7 +34,7 @@ Per usare il tuo telefono: attiva **Opzioni sviluppatore > Debug USB**, collegal
 
 ## 5. Decisioni prima del Play Store
 - **Identificativo dell'app**: ora è `com.appbenzina.app_benzina`. Dopo la pubblicazione **non si può più cambiare**.
-- **Nome**: ora è "App Benzina". L'icona gialla e nera è pronta.
+- **Nome**: scelto "Carbura" (25/12/2026). Prima di pubblicare controlla che sia libero su Play Store, App Store e tra i marchi registrati. L'icona gialla e nera è pronta.
 - **Firma di pubblicazione**: va creato un certificato tuo, da conservare con cura.
 
 ## Dopo la pubblicazione: richiesta di recensione

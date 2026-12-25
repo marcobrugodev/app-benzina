@@ -1,11 +1,11 @@
-# Informativa sulla privacy di App Benzina
+# Informativa sulla privacy di Carbura
 
 Ultimo aggiornamento: [DATA]
 
 > Prima di pubblicare: sostituisci le parti tra parentesi quadre e controlla che il testo corrisponda alla versione dell'app pubblicata. È una bozza preparata sul funzionamento dell'app, non una consulenza legale.
 
 ## Chi è il titolare
-App Benzina è sviluppata da [NOME E COGNOME o RAGIONE SOCIALE]. Per qualsiasi domanda sulla privacy scrivi a [INDIRIZZO EMAIL].
+Carbura è sviluppata da [NOME E COGNOME o RAGIONE SOCIALE]. Per qualsiasi domanda sulla privacy scrivi a [INDIRIZZO EMAIL].
 
 ## In breve
 - Non serve registrarsi. Raccogliamo solo le segnalazioni sui distributori, con un codice casuale al posto del nome.
@@ -59,7 +59,7 @@ Puoi chiedere accesso, rettifica, cancellazione, limitazione e opposizione, revo
 L'app non è rivolta ai minori di 14 anni.
 
 ## Fonte dei prezzi
-Fonte: MIMIT - Osservaprezzi Carburanti, dati aperti con licenza IODL 2.0. App Benzina non è un'app del ministero né è da esso approvata.
+Fonte: MIMIT - Osservaprezzi Carburanti, dati aperti con licenza IODL 2.0. Carbura non è un'app del ministero né è da esso approvata.
 
 ## Modifiche
 Se questa informativa cambia, pubblicheremo qui la nuova versione con la data aggiornata.

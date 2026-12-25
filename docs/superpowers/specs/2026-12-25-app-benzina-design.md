@@ -1,4 +1,4 @@
-# App Benzina: progetto approvato
+# Carbura (prima "App Benzina"): progetto approvato
 
 Approvato il 25/12/2026, con una modifica: **niente orari, pagamenti e servizi**. L'app usa solo dati ad accesso libero.
 
