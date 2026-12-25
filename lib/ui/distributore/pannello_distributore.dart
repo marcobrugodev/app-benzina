@@ -39,6 +39,8 @@ class PannelloDistributore extends StatelessWidget {
   final VoidCallback onPreferito;
   final VoidCallback onNaviga;
   final VoidCallback onChiudi;
+
+  /// Aggiunge il primo veicolo o ne sceglie un altro.
   final VoidCallback onVeicolo;
 
   /// Porta al distributore sulla mappa; null se la si sta già guardando.
@@ -201,38 +203,40 @@ class PannelloDistributore extends StatelessWidget {
     }
     final costo = v.costoPieno(prezzo);
     if (costo == null) return const SizedBox.shrink();
-    final unita = v.aChili ? 'kg' : 'litri';
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        children: [
-          const Icon(Icons.directions_car),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Il pieno ti costa ${testoEuro(costo)}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onVeicolo,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            const Icon(Icons.directions_car),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Il pieno ti costa ${testoEuro(costo)}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(
-                  [
-                    if (v.nome.isNotEmpty) v.nome,
-                    '${testoNumero(v.capacita)} $unita',
-                  ].join(' · '),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  Text(
+                    '${v.titolo} · ${testoNumero(v.capacita)} '
+                    '${v.aChili ? 'kg' : 'litri'}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            const Icon(Icons.expand_more),
+          ],
+        ),
       ),
     );
   }

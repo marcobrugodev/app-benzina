@@ -15,7 +15,10 @@ import '../comuni/ricerca_comune.dart';
 import '../distributore/pannello_distributore.dart';
 import '../elenco/elenco_distributori.dart';
 import '../impostazioni/impostazioni_page.dart';
+import '../../domain/veicolo.dart';
 import '../impostazioni/impostazioni_view_model.dart';
+import '../impostazioni/veicolo_page.dart';
+import '../scelte.dart';
 import '../tema.dart';
 import 'banner_pubblicita.dart';
 import 'mappa_libre.dart';
@@ -68,6 +71,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   Set<int>? _preferitiDisegnati, _preferitiGruppi;
   bool? _filtroDisegnato, _filtroGruppi;
   bool _elenco = false;
+  Veicolo? _veicolo;
   bool _avvisoPosizioneChiuso = false;
   bool _mappaToccata = false;
 
@@ -77,6 +81,8 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _camera = _vm.preferenze.zona ?? _italia;
     _vm.addListener(_alCambiamento);
+    _veicolo = widget.impostazioni.veicolo;
+    widget.impostazioni.addListener(_alCambioVeicolo);
     unawaited(_vm.avvia());
     unawaited(_avvio());
   }
@@ -112,6 +118,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _vm.removeListener(_alCambiamento);
+    widget.impostazioni.removeListener(_alCambioVeicolo);
     super.dispose();
   }
 
@@ -122,6 +129,29 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
         _vm.soloPreferiti != _filtroDisegnato) {
       unawaited(_aggiornaSegnaposto());
     }
+  }
+
+  /// Scelto un altro veicolo, si guardano i prezzi del suo carburante.
+  void _alCambioVeicolo() {
+    final v = widget.impostazioni.veicolo;
+    if (v == _veicolo) return;
+    _veicolo = v;
+    if (v != null) _vm.scegliGruppo(v.gruppo);
+  }
+
+  Future<void> _scegliVeicolo() async {
+    final imp = widget.impostazioni;
+    if (imp.veicoli.isEmpty) return apriVeicolo(context, imp);
+    const aggiungi = -1;
+    final scelta = await scegliDaElenco(context, 'Quale veicolo?', {
+      for (final (i, v) in imp.veicoli.indexed)
+        '${v.titolo} · ${v.gruppo}, ${testoNumero(v.capacita)} '
+                '${v.aChili ? 'kg' : 'litri'}':
+            i,
+      'Aggiungi un veicolo': aggiungi,
+    }, imp.inUso);
+    if (scelta == null || !mounted) return;
+    scelta == aggiungi ? await apriVeicolo(context, imp) : imp.usa(scelta);
   }
 
   Future<void> _vaiA(
@@ -503,7 +533,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       onMappa: _elenco ? () => _vediSullaMappa(d) : null,
       onNaviga: () => _naviga(d),
       onChiudi: () => _vm.seleziona(null),
-      onVeicolo: _apriImpostazioni,
+      onVeicolo: _scegliVeicolo,
     );
   }
 

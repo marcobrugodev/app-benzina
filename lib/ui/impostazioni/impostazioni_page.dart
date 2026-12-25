@@ -6,9 +6,10 @@ import '../../data/preferenze.dart';
 import '../../data/servizio_pubblicita.dart';
 import '../../domain/confronto.dart';
 import '../../domain/formati.dart';
-import '../../domain/veicolo.dart';
+import '../scelte.dart';
 import '../tema.dart';
 import 'impostazioni_view_model.dart';
+import 'veicolo_page.dart';
 
 class ImpostazioniPage extends StatelessWidget {
   const ImpostazioniPage({
@@ -35,10 +36,10 @@ class ImpostazioniPage extends StatelessWidget {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            const _Titolo('Il mio veicolo'),
-            _ModuloVeicolo(viewModel),
+            const _Titolo('I miei veicoli'),
+            _Veicoli(viewModel),
             const _Titolo('Navigazione'),
-            _Scelta<Navigatore>(
+            SceltaTasti<Navigatore>(
               valore: viewModel.navigatore,
               voci: const {
                 Navigatore.googleMaps: 'Google Maps',
@@ -48,7 +49,7 @@ class ImpostazioniPage extends StatelessWidget {
               onScelta: (v) => viewModel.navigatore = v,
             ),
             const _Titolo('Aspetto'),
-            _Scelta<Tema>(
+            SceltaTasti<Tema>(
               valore: viewModel.tema,
               voci: const {
                 Tema.sistema: 'Come il telefono',
@@ -145,33 +146,6 @@ class _Titolo extends StatelessWidget {
   );
 }
 
-class _Scelta<T extends Object> extends StatelessWidget {
-  const _Scelta({
-    required this.valore,
-    required this.voci,
-    required this.onScelta,
-  });
-
-  final T valore;
-  final Map<T, String> voci;
-  final ValueChanged<T> onScelta;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final MapEntry(key: v, value: testo) in voci.entries)
-        ChoiceChip(
-          label: Text(testo, style: const TextStyle(fontSize: 16)),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          selected: v == valore,
-          onSelected: (_) => onScelta(v),
-        ),
-    ],
-  );
-}
-
 class _VoceLegenda extends StatelessWidget {
   const _VoceLegenda(this.esito, this.testo);
   final Esito esito;
@@ -217,100 +191,72 @@ class _Collegamento extends StatelessWidget {
   );
 }
 
-class _ModuloVeicolo extends StatefulWidget {
-  const _ModuloVeicolo(this.viewModel);
+class _Veicoli extends StatelessWidget {
+  const _Veicoli(this.viewModel);
   final ImpostazioniViewModel viewModel;
 
   @override
-  State<_ModuloVeicolo> createState() => _ModuloVeicoloState();
-}
-
-class _ModuloVeicoloState extends State<_ModuloVeicolo> {
-  final _modulo = GlobalKey<FormState>();
-  late final TextEditingController _nome;
-  late final TextEditingController _capacita;
-  late bool _aChili;
-
-  @override
-  void initState() {
-    super.initState();
-    final v = widget.viewModel.veicolo;
-    _nome = TextEditingController(text: v?.nome);
-    _capacita = TextEditingController(
-      text: v == null ? '' : testoNumero(v.capacita),
-    );
-    _aChili = v?.aChili ?? false;
-  }
-
-  @override
-  void dispose() {
-    _nome.dispose();
-    _capacita.dispose();
-    super.dispose();
-  }
-
-  void _salva() {
-    if (!_modulo.currentState!.validate()) return;
-    widget.viewModel.veicolo = Veicolo(
-      nome: _nome.text.trim(),
-      capacita: Veicolo.leggiCapacita(_capacita.text)!,
-      aChili: _aChili,
-    );
-    FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Veicolo salvato.')));
-  }
-
-  void _rimuovi() {
-    widget.viewModel.veicolo = null;
-    _nome.clear();
-    _capacita.clear();
-    setState(() => _aChili = false);
-  }
-
-  @override
-  Widget build(BuildContext context) => Form(
-    key: _modulo,
-    child: Column(
+  Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
+      spacing: 8,
       children: [
-        TextFormField(
-          controller: _nome,
-          maxLength: 30,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: 'Nome (facoltativo)',
-            hintText: 'Panda',
-            counterText: '',
+        if (viewModel.veicoli.isEmpty)
+          const Text(
+            'Aggiungi il tuo veicolo per vedere quanto costa il pieno.',
+            style: TextStyle(fontSize: 16),
           ),
-        ),
-        _Scelta<bool>(
-          valore: _aChili,
-          voci: const {false: 'Serbatoio in litri', true: 'Metano in kg'},
-          onScelta: (v) => setState(() => _aChili = v),
-        ),
-        TextFormField(
-          controller: _capacita,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: 'Capacità',
-            suffixText: _aChili ? 'kg' : 'litri',
+        for (final (i, v) in viewModel.veicoli.indexed)
+          Material(
+            color: i == viewModel.inUso ? giallo : colori.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: i == viewModel.inUso ? giallo : colori.outline,
+                width: 1.5,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              selected: i == viewModel.inUso,
+              textColor: colori.onSurface,
+              iconColor: colori.onSurface,
+              selectedColor: inchiostro,
+              minTileHeight: 64,
+              contentPadding: const EdgeInsets.only(left: 16, right: 4),
+              leading: Icon(
+                i == viewModel.inUso
+                    ? Icons.check_circle
+                    : Icons.circle_outlined,
+              ),
+              title: Text(
+                v.titolo,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                descrizioneVeicolo(v),
+                style: const TextStyle(fontSize: 14),
+              ),
+              trailing: IconButton(
+                tooltip: 'Modifica ${v.titolo}',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => apriVeicolo(context, viewModel, posizione: i),
+                icon: const Icon(Icons.edit),
+              ),
+              onTap: () => viewModel.usa(i),
+            ),
           ),
-          validator: (t) => Veicolo.leggiCapacita(t ?? '') == null
-              ? 'Scrivi un numero, ad esempio ${_aChili ? 12 : 45}'
-              : null,
-          onFieldSubmitted: (_) => _salva(),
+        const SizedBox(height: 4),
+        FilledButton.icon(
+          onPressed: () => apriVeicolo(context, viewModel),
+          icon: const Icon(Icons.add),
+          label: const Text('Aggiungi veicolo'),
         ),
-        FilledButton(onPressed: _salva, child: const Text('Salva veicolo')),
-        if (widget.viewModel.veicolo != null)
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-            onPressed: _rimuovi,
-            child: const Text('Rimuovi veicolo'),
-          ),
       ],
-    ),
-  );
+    );
+  }
 }

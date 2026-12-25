@@ -61,6 +61,7 @@ void main() {
   Widget pannello(
     String gruppo, {
     Veicolo? veicolo,
+    VoidCallback? preferito,
     VoidCallback? naviga,
     VoidCallback? chiudi,
   }) => Scaffold(
@@ -79,6 +80,8 @@ void main() {
           adesso: adesso,
           veicolo: veicolo,
           distanza: 1.24,
+          preferito: false,
+          onPreferito: preferito ?? () {},
           onNaviga: naviga ?? () {},
           onChiudi: chiudi ?? () {},
           onVeicolo: () {},
@@ -130,19 +133,21 @@ void main() {
       expect(find.textContaining('Il pieno'), findsNothing);
     });
     testWidgets('tasti', (t) async {
-      var navigato = 0, chiuso = 0;
+      var navigato = 0, chiuso = 0, preferito = 0;
       await t.pumpWidget(
         pagina(
           pannello(
             Gruppi.benzina,
             naviga: () => navigato++,
             chiudi: () => chiuso++,
+            preferito: () => preferito++,
           ),
         ),
       );
       await t.tap(find.text('Indicazioni'));
       await t.tap(find.byTooltip('Chiudi'));
-      expect((navigato, chiuso), (1, 1));
+      await t.tap(find.byTooltip('Aggiungi ai preferiti'));
+      expect((navigato, chiuso, preferito), (1, 1, 1));
       expect(find.text('Scopri quanto ti costa il pieno'), findsOneWidget);
     });
     testWidgets(
@@ -227,7 +232,9 @@ void main() {
     expect(scelto?.nome, 'Roma');
   });
 
-  testWidgets('impostazioni: controlla e salva il veicolo', (t) async {
+  testWidgets('impostazioni: più veicoli, si aggiungono, usano e tolgono', (
+    t,
+  ) async {
     telefonoPiccolo(t);
     SharedPreferences.setMockInitialValues({});
     final p = await Preferenze.apri();
@@ -240,21 +247,72 @@ void main() {
         ),
       ),
     );
-    await t.tap(find.text('Salva veicolo'));
-    await t.pump();
+    Future<void> aggiungi(String nome, String carburante, String litri) async {
+      await t.tap(find.text('Aggiungi veicolo'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextFormField).at(0), nome);
+      await t.tap(find.text(carburante));
+      await t.enterText(find.byType(TextFormField).at(1), litri);
+      await t.ensureVisible(find.text('Salva'));
+      await t.tap(find.text('Salva'));
+      await t.pumpAndSettle();
+    }
+
+    await aggiungi('Panda', 'Benzina', 'x');
     expect(find.textContaining('Scrivi un numero'), findsOneWidget);
-    await t.enterText(find.byType(TextFormField).first, 'Panda');
-    await t.enterText(find.byType(TextFormField).last, '37,5');
-    await t.tap(find.text('Salva veicolo'));
+    await t.enterText(find.byType(TextFormField).at(1), '37,5');
+    await t.enterText(find.byType(TextFormField).at(2), '18');
+    await t.tap(find.text('Salva'));
+    await t.pumpAndSettle();
+    expect(find.text('Benzina · 37,5 litri · 18 km/l'), findsOneWidget);
+    await aggiungi('Furgone', 'Diesel', '80');
+
+    var lette = ImpostazioniViewModel(await Preferenze.apri());
+    expect(lette.veicoli.map((v) => v.nome), ['Panda', 'Furgone']);
+    expect(lette.veicolo!.gruppo, Gruppi.diesel);
+    await t.tap(find.text('Panda'));
     await t.pump();
-    final v = (await Preferenze.apri()).veicolo!;
-    expect((v.nome, v.capacita, v.aChili), ('Panda', 37.5, false));
+    lette = ImpostazioniViewModel(await Preferenze.apri());
+    expect((lette.veicolo!.nome, lette.veicolo!.consumo), ('Panda', 18.0));
+
+    await t.tap(find.byTooltip('Modifica Furgone'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Elimina veicolo'));
+    await t.tap(find.text('Elimina veicolo'));
+    await t.pumpAndSettle();
+    expect(find.text('Furgone'), findsNothing);
     await t.scrollUntilVisible(
       find.textContaining('Fonte: MIMIT'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('Dati del 23/12/2026'), findsOneWidget);
+  });
+
+  test('il veicolo salvato con la versione di prima non si perde', () async {
+    SharedPreferences.setMockInitialValues({
+      'veicolo_nome': 'Panda',
+      'veicolo_capacita': 37.0,
+      'veicolo_chili': false,
+      'gruppo': 'Diesel',
+    });
+    final v = (await Preferenze.apri()).veicoli.single;
+    expect((v.nome, v.capacita, v.gruppo), ('Panda', 37.0, Gruppi.diesel));
+  });
+
+  test('eliminare un veicolo prima di quello in uso non lo cambia', () async {
+    SharedPreferences.setMockInitialValues({});
+    final vm = ImpostazioniViewModel(await Preferenze.apri());
+    for (final n in ['A', 'B', 'C']) {
+      vm.salvaVeicolo(Veicolo(nome: n, capacita: 50));
+    }
+    vm.usa(1);
+    vm.togliVeicolo(0);
+    expect(vm.veicolo!.nome, 'B');
+    vm.togliVeicolo(0);
+    expect(vm.veicolo!.nome, 'C');
+    vm.togliVeicolo(0);
+    expect(vm.veicolo, isNull);
   });
 
   test('indirizzi di navigazione', () {

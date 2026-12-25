@@ -21,7 +21,11 @@ void main() {
     });
     test('litri e chili non si mescolano', () {
       const auto = Veicolo(nome: 'Panda', capacita: 50);
-      const metano = Veicolo(nome: 'Metano', capacita: 12, aChili: true);
+      const metano = Veicolo(
+        nome: 'Metano',
+        capacita: 12,
+        gruppo: Gruppi.metano,
+      );
       expect(auto.costoPieno(prezzo(1799)), 8995);
       expect(auto.costoPieno(prezzo(1500, gruppo: Gruppi.metano)), isNull);
       expect(metano.costoPieno(prezzo(1500, gruppo: Gruppi.metano)), 1800);

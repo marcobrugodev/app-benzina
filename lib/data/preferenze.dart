@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/elenco.dart';
@@ -45,26 +47,36 @@ class Preferenze {
   int get raggioElenco => _p.getInt('elenco_raggio') ?? 10;
   set raggioElenco(int v) => _p.setInt('elenco_raggio', v);
 
-  Veicolo? get veicolo {
+  List<Veicolo> get veicoli {
+    final testo = _p.getString('veicoli');
+    if (testo == null) return [?_veicoloUnico];
+    try {
+      return [for (final v in jsonDecode(testo) as List) ?Veicolo.daJson(v)];
+    } on FormatException {
+      return [];
+    }
+  }
+
+  set veicoli(List<Veicolo> v) =>
+      _p.setString('veicoli', jsonEncode([for (final x in v) x.json]));
+
+  /// Posizione nell'elenco del veicolo in uso.
+  int get veicoloInUso => _p.getInt('veicolo_in_uso') ?? 0;
+  set veicoloInUso(int v) => _p.setInt('veicolo_in_uso', v);
+
+  /// Come si salvava quando il veicolo era uno solo.
+  Veicolo? get _veicoloUnico {
     final capacita = _p.getDouble('veicolo_capacita');
     if (capacita == null) return null;
     return Veicolo(
       nome: _p.getString('veicolo_nome') ?? '',
       capacita: capacita,
-      aChili: _p.getBool('veicolo_chili') ?? false,
+      gruppo: _p.getBool('veicolo_chili') ?? false
+          ? Gruppi.metano
+          : Veicolo.carburanti.contains(gruppo) && !Gruppi.alChilo(gruppo)
+          ? gruppo
+          : Gruppi.benzina,
     );
-  }
-
-  set veicolo(Veicolo? v) {
-    if (v == null) {
-      _p.remove('veicolo_nome');
-      _p.remove('veicolo_capacita');
-      _p.remove('veicolo_chili');
-    } else {
-      _p.setString('veicolo_nome', v.nome);
-      _p.setDouble('veicolo_capacita', v.capacita);
-      _p.setBool('veicolo_chili', v.aChili);
-    }
   }
 
   Zona? get zona {

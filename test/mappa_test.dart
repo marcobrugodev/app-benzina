@@ -8,6 +8,9 @@ import 'package:app_benzina/data/preferenze.dart';
 import 'package:app_benzina/data/servizio_posizione.dart';
 import 'package:app_benzina/data/servizio_pubblicita.dart';
 import 'package:app_benzina/domain/modelli.dart';
+import 'package:app_benzina/domain/confronto.dart';
+import 'package:app_benzina/domain/formati.dart';
+import 'package:app_benzina/ui/elenco/elenco_distributori.dart';
 import 'package:app_benzina/domain/veicolo.dart';
 import 'package:app_benzina/main.dart';
 import 'package:app_benzina/ui/distributore/pannello_distributore.dart';
@@ -108,7 +111,7 @@ void main() {
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues(salvate);
     final p = await Preferenze.apri();
-    p.veicolo = veicolo;
+    p.veicoli = [?veicolo];
     final vm = MappaViewModel(
       archivio: _Archivio(dati),
       preferenze: p,
@@ -233,6 +236,157 @@ void main() {
       await scatta(t, 'e-vicino');
     },
   );
+
+  testWidgets('preferiti: stellina, filtro e salvataggio', (t) async {
+    final vm = await avvia(t, _Posizione(EsitoPosizione.trovata, bologna));
+    // Uno finito dentro un gruppo: da preferito deve uscirne.
+    final prima = mappa.segnaposto.map((s) => s.chiave).toSet();
+    final d = vm.confronto!.distributori.firstWhere(
+      (d) =>
+          distanzaKm(d.lat, d.lon, bologna.lat, bologna.lon) < 1.5 &&
+          !prima.contains('d${d.id}'),
+    );
+    vm.cambiaPreferito(d);
+    await attendi(t);
+    final s = mappa.segnaposto.singleWhere((s) => s.chiave == 'd${d.id}');
+    expect(s.icona.nome, endsWith('true'));
+    expect((await Preferenze.apri()).preferiti, {d.id});
+    await scatta(t, 'g-preferito');
+
+    await t.tap(find.text('Preferiti'));
+    await attendi(t);
+    expect(mappa.segnaposto.map((s) => s.chiave), ['d${d.id}']);
+    vm.cambiaPreferito(d);
+    await attendi(t);
+    expect(mappa.segnaposto, isEmpty);
+    expect(find.textContaining('Non hai ancora preferiti'), findsOneWidget);
+    await t.tap(find.text('Mostra tutti'));
+    await attendi(t);
+    expect(mappa.segnaposto.length, greaterThan(5));
+  });
+
+  testWidgets('filtro preferiti: se non ce ne sono qui, va al più vicino', (
+    t,
+  ) async {
+    final vm = await avvia(t, _Posizione(EsitoPosizione.trovata, bologna));
+    final lontano = vm.confronto!.distributori.firstWhere(
+      (d) => d.comune.toUpperCase() == 'NAPOLI',
+    );
+    vm.cambiaPreferito(lontano);
+    await t.tap(find.text('Preferiti'));
+    await attendi(t);
+    expect(mappa.camera.value.lat, lontano.lat);
+  });
+
+  testWidgets('elenco: ordine, pannello, mappa e tasto indietro', (t) async {
+    final vm = await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, bologna),
+      veicolo: const Veicolo(nome: 'Panda', capacita: 37),
+    );
+    await t.tap(find.text('Elenco'));
+    await attendi(t);
+    expect(find.textContaining('vicino a te'), findsOneWidget);
+    await scatta(t, 'h-elenco');
+    await t.tap(find.text('Meno cari'));
+    await attendi(t);
+    final voci = vm.elenco();
+    final prezzi = [
+      for (final v in voci)
+        if (v.risultato!.prezzo.valido(vm.adesso()))
+          v.risultato!.prezzo.millesimi,
+    ];
+    expect(prezzi, [...prezzi]..sort());
+    await scatta(t, 'i-meno-cari');
+
+    final primo = voci.first.distributore;
+    await t.tap(
+      find.text(testoPrezzo(voci.first.risultato!.prezzo.millesimi)).first,
+    );
+    await attendi(t);
+    expect(vm.selezionato!.id, primo.id);
+    await scatta(t, 'l-elenco-pannello');
+    await t.binding.handlePopRoute();
+    await attendi(t);
+    expect(find.byType(PannelloDistributore), findsNothing);
+    expect(find.byType(ElencoDistributori), findsOneWidget);
+
+    vm.seleziona(primo);
+    await attendi(t);
+    await t.tap(find.byTooltip('Vedi sulla mappa'));
+    await attendi(t);
+    expect(find.byType(ElencoDistributori), findsNothing);
+    expect(mappa.camera.value.lat, primo.lat);
+
+    vm.seleziona(null);
+    await t.pump();
+    await attendi(t);
+    await t.tap(find.text('Elenco'));
+    await attendi(t);
+    await t.binding.handlePopRoute();
+    await attendi(t);
+    expect(find.byType(ElencoDistributori), findsNothing);
+  });
+
+  testWidgets('elenco senza posizione: spiega cosa fare, poi usa la città', (
+    t,
+  ) async {
+    final vm = await avvia(t, _Posizione(EsitoPosizione.negata));
+    await t.tap(find.text('Elenco'));
+    await attendi(t);
+    expect(find.text('Usa la mia posizione'), findsOneWidget);
+    await scatta(t, 'm-elenco-vuoto');
+    vm.scegliCitta(vm.comuni!.cerca('bologna').first);
+    await attendi(t);
+    expect(find.textContaining('vicino a Bologna'), findsOneWidget);
+  });
+
+  testWidgets('telefono piccolo e testo grande: niente fuori posto', (t) async {
+    final vm = await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, bologna),
+      veicolo: const Veicolo(nome: 'Panda', capacita: 37),
+    );
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await attendi(t);
+    expect(t.takeException(), isNull);
+    expect(find.text('Preferiti').hitTestable(), findsOneWidget);
+    await t.tap(find.text('Elenco'));
+    await attendi(t);
+    expect(t.takeException(), isNull);
+    await scatta(t, 'n-piccolo');
+    vm.seleziona(vm.elenco().first.distributore);
+    await attendi(t);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('cambiando veicolo cambia il carburante', (t) async {
+    final vm = await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, bologna),
+      veicolo: const Veicolo(nome: 'Panda', capacita: 37),
+    );
+    final app = t.widget<AppBenzina>(find.byType(AppBenzina));
+    app.impostazioni.salvaVeicolo(
+      const Veicolo(nome: 'Furgone', capacita: 80, gruppo: Gruppi.diesel),
+    );
+    await attendi(t);
+    expect(vm.gruppo, Gruppi.diesel);
+    vm.seleziona(
+      vm.elenco().firstWhere((v) => !v.risultato!.prezzo.anomalo).distributore,
+    );
+    await attendi(t);
+    await t.tap(find.textContaining('Furgone'));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Panda'));
+    await t.pumpAndSettle();
+    await attendi(t);
+    expect(vm.gruppo, Gruppi.benzina);
+    expect(find.textContaining('Panda'), findsOneWidget);
+  });
 
   testWidgets('tema scuro', (t) async {
     await avvia(

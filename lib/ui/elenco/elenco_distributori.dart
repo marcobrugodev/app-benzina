@@ -7,6 +7,7 @@ import '../../domain/veicolo.dart';
 import '../distributore/tasto_preferito.dart';
 import '../mappa/mappa_view_model.dart';
 import '../mappa/selettore_carburante.dart';
+import '../scelte.dart';
 import '../tema.dart';
 
 /// I distributori come elenco, invece che sulla mappa.
@@ -129,7 +130,7 @@ class ElencoDistributori extends StatelessWidget {
             testo: 'Entro ${_vm.raggio} km',
             menu: true,
             onTap: () async {
-              final v = await _scegli(context, 'Quanto lontano?', {
+              final v = await scegliDaElenco(context, 'Quanto lontano?', {
                 for (final r in MappaViewModel.raggi) 'Entro $r km': r,
               }, _vm.raggio);
               if (v != null) _vm.scegliRaggio(v);
@@ -159,7 +160,7 @@ class ElencoDistributori extends StatelessWidget {
     final marche = quanti.keys.toList()
       ..sort((a, b) => quanti[b]!.compareTo(quanti[a]!));
     // La stringa vuota sta per "tutte": null vuol dire scelta annullata.
-    final v = await _scegli(context, 'Quale marca?', {
+    final v = await scegliDaElenco(context, 'Quale marca?', {
       'Tutte le marche': '',
       for (final m in marche) '$m (${quanti[m]})': m,
     }, _vm.marca ?? '');
@@ -236,41 +237,6 @@ class ElencoDistributori extends StatelessWidget {
     );
   }
 }
-
-Future<T?> _scegli<T>(
-  BuildContext context,
-  String titolo,
-  Map<String, T> scelte,
-  T attuale,
-) => showModalBottomSheet<T>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  constraints: BoxConstraints(
-    maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-  ),
-  builder: (context) => SafeArea(
-    child: ListView(
-      shrinkWrap: true,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            titolo,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-        ),
-        for (final MapEntry(:key, :value) in scelte.entries)
-          ListTile(
-            minTileHeight: 56,
-            title: Text(key, style: const TextStyle(fontSize: 18)),
-            trailing: value == attuale ? const Icon(Icons.check) : null,
-            onTap: () => Navigator.pop(context, value),
-          ),
-      ],
-    ),
-  ),
-);
 
 class _Riga extends StatelessWidget {
   const _Riga({
