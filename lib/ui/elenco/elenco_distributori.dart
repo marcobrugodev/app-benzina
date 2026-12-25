@@ -291,7 +291,8 @@ class _Riga extends StatelessWidget {
                       ),
                       Text(
                         [
-                          if (d.indirizzo.isNotEmpty) nomeProprio(d.indirizzo),
+                          if (d.indirizzo.isNotEmpty)
+                            testoIndirizzo(d.indirizzo),
                           nomeProprio(d.comune),
                         ].join(', '),
                         maxLines: 2,
@@ -333,7 +334,11 @@ class _Riga extends StatelessWidget {
                                 child: Icon(
                                   r.esito.icona,
                                   color: Colors.white,
-                                  size: r.esito == Esito.medio ? 11 : 24,
+                                  size: switch (r.esito) {
+                                    Esito.medio => 11,
+                                    Esito.vecchio || Esito.anomalo => 17,
+                                    _ => 24,
+                                  },
                                 ),
                               ),
                               Text(

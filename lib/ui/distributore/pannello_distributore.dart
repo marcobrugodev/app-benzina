@@ -67,7 +67,6 @@ class PannelloDistributore extends StatelessWidget {
                 children: [
                   if (risultato case final r?) _Evidenza(r, gruppo),
                   if (risultato case final r?) _pieno(context, r.prezzo),
-                  const SizedBox(height: 8),
                   _Tabella(distributore, gruppo, adesso),
                 ],
               ),
@@ -113,7 +112,7 @@ class PannelloDistributore extends StatelessWidget {
     final d = distributore;
     final tenue = Theme.of(context).colorScheme.onSurfaceVariant;
     final luogo = [
-      if (d.indirizzo.isNotEmpty) nomeProprio(d.indirizzo),
+      if (d.indirizzo.isNotEmpty) testoIndirizzo(d.indirizzo),
       '${nomeProprio(d.comune)} (${d.provincia})',
     ].join(', ');
     return GestureDetector(
@@ -207,7 +206,7 @@ class PannelloDistributore extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: onVeicolo,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
             const Icon(Icons.directions_car),

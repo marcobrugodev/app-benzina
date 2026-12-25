@@ -11,19 +11,7 @@ Entra nella cartella del progetto. Le virgolette servono per lo spazio nel nome.
 La mappa usa OpenFreeMap (dati OpenStreetMap): niente chiave, carta o account. Il servizio non dà garanzie di continuità. Se un giorno chiudesse, l'indirizzo delle strade è in `assets/mappa_chiara.json` e `assets/mappa_scura.json`, e la libreria è usata solo in `lib/ui/mappa/mappa_libre.dart`.
 
 ## 2. GitHub: aggiornamento giornaliero dei prezzi
-Finché manca, l'app usa la copia dei prezzi del 23/12/2026 inclusa al suo interno.
-
-1. Su https://github.com/new crea un repository **pubblico** e vuoto (con il piano gratuito GitHub Pages richiede che sia pubblico).
-2. Dimmelo: preparo il primo salvataggio del codice e ti accompagno nel caricamento.
-3. Nel repository apri **Settings > Pages** e in **Source** scegli **GitHub Actions**.
-4. In **Actions > Dati carburanti** premi **Run workflow** per la prima esecuzione.
-5. Crea la configurazione dell'app e inserisci l'indirizzo in `URL_DATI`:
-   ```powershell
-   Copy-Item configurazione.esempio.json configurazione.json
-   ```
-   ```powershell
-   notepad configurazione.json
-   ```
+Già fatto: https://github.com/marcobrugodev/app-benzina pubblica i prezzi ogni giorno e `configurazione.json` contiene l'indirizzo.
 
 ## 3. Provare l'app
 ```powershell
@@ -31,7 +19,7 @@ flutter run
 ```
 Compila l'app, la installa sul telefono collegato (o sull'emulatore acceso) e la avvia. Nel terminale `r` ricarica dopo una modifica, `q` esce.
 
-Quando `configurazione.json` è pronto usa invece:
+Per scaricare anche i prezzi aggiornati usa invece:
 ```powershell
 flutter run --dart-define-from-file=configurazione.json
 ```
@@ -46,5 +34,5 @@ Per usare il tuo telefono: attiva **Opzioni sviluppatore > Debug USB**, collegal
 
 ## 5. Decisioni prima del Play Store
 - **Identificativo dell'app**: ora è `com.appbenzina.app_benzina`. Dopo la pubblicazione **non si può più cambiare**.
-- **Nome e icona**: ora ci sono "App Benzina" e l'icona standard di Flutter.
+- **Nome**: ora è "App Benzina". L'icona gialla e nera è pronta.
 - **Firma di pubblicazione**: va creato un certificato tuo, da conservare con cura.

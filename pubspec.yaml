@@ -29,6 +29,7 @@ flutter:
     - assets/dati_iniziali.bin
     - assets/mappa_chiara.json
     - assets/mappa_scura.json
+    - assets/strade.bin
   fonts:
     - family: Barlow Semi Condensed
       fonts:

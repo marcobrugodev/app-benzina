@@ -251,7 +251,7 @@ class _Veicoli extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 4),
-        FilledButton.icon(
+        OutlinedButton.icon(
           onPressed: () => apriVeicolo(context, viewModel),
           icon: const Icon(Icons.add),
           label: const Text('Aggiungi veicolo'),

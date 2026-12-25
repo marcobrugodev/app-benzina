@@ -32,6 +32,32 @@ class Riquadro {
   }
 }
 
+/// Centro e zoom con cui dei punti entrano in uno spazio di quei pixel.
+({double lat, double lon, double zoom}) inquadra(
+  Iterable<({double lat, double lon})> punti,
+  double larghezza,
+  double altezza,
+) {
+  var nord = 1.0, sud = 0.0, ovest = 1.0, est = 0.0;
+  for (final p in punti) {
+    final x = (p.lon + 180) / 360, y = _y(p.lat);
+    ovest = math.min(ovest, x);
+    est = math.max(est, x);
+    nord = math.min(nord, y);
+    sud = math.max(sud, y);
+  }
+  // Mai più larga di una piccola zona, se i punti sono vicinissimi.
+  final scala = math.min(
+    larghezza / math.max(est - ovest, 1e-5),
+    altezza / math.max(sud - nord, 1e-5),
+  );
+  return (
+    lat: _lat((nord + sud) / 2),
+    lon: (ovest + est) / 2 * 360 - 180,
+    zoom: (math.log(scala / 256) / math.ln2).clamp(4.0, 14.0),
+  );
+}
+
 /// Uno o più distributori disegnati come un solo segnaposto.
 class Gruppo {
   const Gruppo(this.lat, this.lon, this.distributori);

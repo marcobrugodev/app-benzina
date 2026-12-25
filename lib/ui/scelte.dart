@@ -57,7 +57,8 @@ class SceltaTasti<T extends Object> extends StatelessWidget {
       for (final MapEntry(key: v, value: testo) in voci.entries)
         ChoiceChip(
           label: Text(testo, style: const TextStyle(fontSize: 16)),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          showCheckmark: false,
           selected: v == valore,
           onSelected: (_) => onScelta(v),
         ),

@@ -10,9 +10,12 @@ Fonte: MIMIT - Osservaprezzi Carburanti, licenza [IODL 2.0](https://www.dati.gov
 | `lib/data` | Dati, preferenze, posizione, navigazione, pubblicità |
 | `lib/ui` | Schermate |
 | `test` | Test dell'app |
+| `strumenti/mappa` | Prepara i due stili della mappa |
+| `strumenti/strade` | Prepara la rete stradale per i viaggi, da OpenStreetMap |
 | `strumenti/dati` | Script Python che prepara i dati, con i suoi test |
 | `.github/workflows/dati.yml` | Esecuzione giornaliera e pubblicazione su GitHub Pages |
 | `assets/dati_iniziali.bin` | Copia dei prezzi inclusa nell'app (gzip), per il primo avvio senza rete |
+| `assets/strade.bin` | Strade principali d'Italia. © collaboratori di OpenStreetMap, licenza [ODbL](https://www.openstreetmap.org/copyright) |
 
 ## Comandi (PowerShell, dalla cartella del progetto)
 ```powershell

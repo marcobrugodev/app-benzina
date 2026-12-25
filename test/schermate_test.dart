@@ -315,6 +315,16 @@ void main() {
     expect(vm.veicolo, isNull);
   });
 
+  test('indirizzo del viaggio con le soste', () {
+    final u = indirizzoViaggio(
+      arrivo: (lat: 45.4, lon: 9.1),
+      soste: [(lat: 42.0, lon: 12.0), (lat: 44.0, lon: 11.0)],
+    );
+    expect(u.queryParameters['waypoints'], '42.0,12.0|44.0,11.0');
+    expect(u.queryParameters['destination'], '45.4,9.1');
+    expect(u.queryParameters.containsKey('origin'), isFalse);
+  });
+
   test('indirizzi di navigazione', () {
     expect(
       indirizzoNavigazione(Navigatore.googleMaps, d, ios: false).toString(),

@@ -13,10 +13,10 @@ App Benzina è sviluppata da [NOME E COGNOME o RAGIONE SOCIALE]. Per qualsiasi d
 - L'app usa servizi di altri (la mappa e la pubblicità di Google) che trattano alcuni dati.
 
 ## Posizione
-Con il tuo permesso l'app legge la posizione del telefono per centrare la mappa e calcolare la distanza dai distributori. Il calcolo avviene sul telefono. Puoi negare o togliere il permesso in qualsiasi momento dalle impostazioni del telefono: potrai comunque cercare una città. L'app non usa la posizione quando è chiusa.
+Con il tuo permesso l'app legge la posizione del telefono per centrare la mappa e calcolare la distanza dai distributori e, se lo chiedi, il percorso di un viaggio. Tutti i calcoli avvengono sul telefono: non comunichiamo a nessuno dove vuoi andare. Puoi negare o togliere il permesso in qualsiasi momento dalle impostazioni del telefono: potrai comunque cercare una città. L'app non usa la posizione quando è chiusa.
 
 ## Dati salvati sul telefono
-Restano solo sul tuo telefono e si cancellano disinstallando l'app: carburante scelto, nome del veicolo e capacità del serbatoio, tema, app di navigazione preferita, ultima zona della mappa vista e ultimi prezzi scaricati.
+Restano solo sul tuo telefono e si cancellano disinstallando l'app: carburante scelto, veicoli inseriti (nome, carburante, capacità, consumo), distributori preferiti, scelte dell'elenco, tema, app di navigazione preferita, ultima zona della mappa vista e ultimi prezzi scaricati.
 
 ## Servizi di terzi
 
@@ -34,7 +34,7 @@ Nello Spazio Economico Europeo, nel Regno Unito e in Svizzera ti chiediamo prima
 L'app scarica i prezzi da pagine ospitate su GitHub, che può registrare l'indirizzo IP per motivi di sicurezza. Non inviamo a GitHub la tua posizione né le tue scelte. Informativa: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
 
 ### App di navigazione
-Quando tocchi "Indicazioni" le coordinate del distributore passano all'app che hai scelto (ad esempio Google Maps o Waze), che applica la propria informativa.
+Quando tocchi "Indicazioni" le coordinate del distributore passano all'app che hai scelto (ad esempio Google Maps o Waze). Per un viaggio con le soste, partenza, soste e arrivo passano a Google Maps. L'app che si apre applica la propria informativa.
 
 ## Basi giuridiche
 - Posizione e pubblicità personalizzata: il tuo consenso.

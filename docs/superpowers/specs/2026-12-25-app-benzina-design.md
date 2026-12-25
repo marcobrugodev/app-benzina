@@ -38,10 +38,18 @@ App semplice che si apre direttamente sulla mappa dei distributori italiani e mo
 
 ## Schermate
 1. Mappa: ricerca città (dai comuni nei dati, funziona senza rete), selettore carburante, segnaposto con prezzo, raggruppamento dei segnaposto che si sovrapporrebbero (da vicino il gruppo mostra anche "da X", il prezzo piu' basso), pulsante posizione, fonte e data, banner in basso che non copre nulla.
-2. Pannello distributore: tutti i carburanti, data del prezzo, indirizzo, "Il pieno ti costa X €", tasto Naviga.
-3. Impostazioni: veicolo (nome, litri; kg per il metano), tema, app di navigazione, privacy.
+2. Pannello distributore: tutti i carburanti, data del prezzo, indirizzo, "Il pieno ti costa X €", tasto Indicazioni, stella dei preferiti.
+3. Elenco: stessi distributori in righe, per distanza o per prezzo; filtri preferiti, raggio, solo self, marca.
+4. Viaggio: partenza, arrivo, veicolo e carburante rimasto; soste più economiche, percorso sulla mappa, indicazioni con le tappe in Google Maps.
+5. Impostazioni: più veicoli (nome, carburante, litri o kg, consumo), tema, app di navigazione, privacy.
 
 Stile: leggibile al sole, tasti grandi, tema chiaro e scuro, animazioni leggere.
+
+## Viaggio (deciso il 25/12/2026)
+- Percorso calcolato sul telefono sulle strade principali di OpenStreetMap (`assets/strade.bin`, preparato da `strumenti/strade`). Nessuno dei servizi online controllati permette in modo chiaro l'uso gratuito in un'app con pubblicità.
+- Deviazione massima 10 minuti. In autostrada solo le aree sul proprio lato.
+- Soste: spesa minima con programmazione dinamica, sempre almeno un decimo di serbatoio tra le soste e un ventesimo all'arrivo, mai meno del 15% del serbatoio a sosta, 1,50 € di "peso" per ogni fermata e 0,10 € per minuto di deviazione.
+- Solo prezzi validi (non vecchi né errati). Limiti: niente traffico, pedaggi, orari; niente traghetti tranne lo Stretto.
 
 ## Pubblicità
 Banner AdMob con ID di prova, consenso UMP, testo privacy policy per Google Sites.

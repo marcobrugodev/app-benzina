@@ -18,8 +18,9 @@ import '../impostazioni/impostazioni_page.dart';
 import '../../domain/veicolo.dart';
 import '../impostazioni/impostazioni_view_model.dart';
 import '../impostazioni/veicolo_page.dart';
-import '../scelte.dart';
 import '../tema.dart';
+import '../viaggio/viaggio_page.dart';
+import '../viaggio/viaggio_view_model.dart';
 import 'banner_pubblicita.dart';
 import 'mappa_libre.dart';
 import 'mappa_view_model.dart';
@@ -71,6 +72,17 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   Set<int>? _preferitiDisegnati, _preferitiGruppi;
   bool? _filtroDisegnato, _filtroGruppi;
   bool _elenco = false;
+
+  late final _viaggi = ViaggioViewModel(
+    adesso: widget.viewModel.adesso,
+    caricaStrade: () async {
+      final d = await rootBundle.load('assets/strade.bin');
+      return d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes);
+    },
+  );
+
+  /// Il viaggio mostrato sulla mappa.
+  Viaggio? _viaggio;
   Veicolo? _veicolo;
   bool _avvisoPosizioneChiuso = false;
   bool _mappaToccata = false;
@@ -119,6 +131,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _vm.removeListener(_alCambiamento);
     widget.impostazioni.removeListener(_alCambioVeicolo);
+    _viaggi.dispose();
     super.dispose();
   }
 
@@ -137,21 +150,6 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     if (v == _veicolo) return;
     _veicolo = v;
     if (v != null) _vm.scegliGruppo(v.gruppo);
-  }
-
-  Future<void> _scegliVeicolo() async {
-    final imp = widget.impostazioni;
-    if (imp.veicoli.isEmpty) return apriVeicolo(context, imp);
-    const aggiungi = -1;
-    final scelta = await scegliDaElenco(context, 'Quale veicolo?', {
-      for (final (i, v) in imp.veicoli.indexed)
-        '${v.titolo} · ${v.gruppo}, ${testoNumero(v.capacita)} '
-                '${v.aChili ? 'kg' : 'litri'}':
-            i,
-      'Aggiungi un veicolo': aggiungi,
-    }, imp.inUso);
-    if (scelta == null || !mounted) return;
-    scelta == aggiungi ? await apriVeicolo(context, imp) : imp.usa(scelta);
   }
 
   Future<void> _vaiA(
@@ -214,11 +212,18 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       _confrontoGruppi = confronto;
       _livelloGruppi = livello;
     }
+    final viaggio = _viaggio;
+    final soste = {...?viaggio?.soste.map((t) => t.distributore.id)};
     final gruppi = [
-      for (final g in _gruppi)
-        if (riquadro.contiene(g.lat, g.lon) &&
-            !(g.singolo && g.distributori.single.id == selezionato?.id))
-          g,
+      if (viaggio != null)
+        for (final t in [...viaggio.convenienti, ...viaggio.soste])
+          if (t.distributore.id != selezionato?.id)
+            Gruppo(t.distributore.lat, t.distributore.lon, [t.distributore]),
+      if (viaggio == null)
+        for (final g in _gruppi)
+          if (riquadro.contiene(g.lat, g.lon) &&
+              !(g.singolo && g.distributori.single.id == selezionato?.id))
+            g,
       // Il selezionato si vede sempre da solo, anche se fa parte di un gruppo.
       if (selezionato != null && confronto.risultato(selezionato) != null)
         Gruppo(selezionato.lat, selezionato.lon, [selezionato]),
@@ -229,7 +234,8 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
             ? _segnapostoPrezzo(
                 g.distributori.single,
                 confronto,
-                g.distributori.single.id == selezionato?.id,
+                g.distributori.single.id == selezionato?.id ||
+                    soste.contains(g.distributori.single.id),
                 preferiti.contains(g.distributori.single.id),
                 pittore,
               )
@@ -384,6 +390,69 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     ),
   );
 
+  Future<void> _apriViaggio() async {
+    final esito = await Navigator.of(context).push<UscitaViaggio>(
+      MaterialPageRoute(
+        builder: (_) => ViaggioPage(
+          viewModel: _viaggi,
+          mappa: _vm,
+          impostazioni: widget.impostazioni,
+          onIndicazioni: _indicazioniViaggio,
+        ),
+      ),
+    );
+    if (!mounted || esito is! MostraViaggio) return;
+    _mappaToccata = true;
+    _vm
+      ..seleziona(null)
+      ..scegliGruppo(esito.viaggio.gruppo);
+    setState(() {
+      _elenco = false;
+      _viaggio = esito.viaggio;
+    });
+    // La mappa deve prima ricevere i nuovi margini, o lo spostamento si ferma.
+    await WidgetsBinding.instance.endOfFrame;
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    final d = esito.distributore;
+    if (d != null) {
+      await _vaiA(d.lat, d.lon, 14);
+      if (mounted) _seleziona(d);
+    } else {
+      final i = inquadra(
+        esito.viaggio.percorso.linea,
+        // Spazio per i segnaposto delle soste ai bordi.
+        _spazio.width - 110,
+        _spazio.height - _margini.vertical - 70,
+      );
+      await _vaiA(i.lat, i.lon, i.zoom);
+    }
+    await _aggiornaSegnaposto();
+  }
+
+  void _chiudiViaggio() {
+    _vm.seleziona(null);
+    setState(() => _viaggio = null);
+    unawaited(_aggiornaSegnaposto());
+  }
+
+  Future<void> _indicazioniViaggio(BuildContext context, Viaggio v) async {
+    final messaggi = ScaffoldMessenger.of(context);
+    final uri = indirizzoViaggio(
+      partenza: v.daQui ? null : v.percorso.linea.first,
+      arrivo: v.percorso.linea.last,
+      soste: [
+        for (final t in v.soste)
+          (lat: t.distributore.lat, lon: t.distributore.lon),
+      ],
+    );
+    if (!await apriViaggio(uri)) {
+      messaggi.showSnackBar(
+        const SnackBar(content: Text('Impossibile aprire Google Maps.')),
+      );
+    }
+  }
+
   Future<void> _naviga(Distributore d) async {
     final messaggi = ScaffoldMessenger.of(context);
     if (!await naviga(widget.impostazioni.navigatore, d)) {
@@ -400,10 +469,16 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     listenable: Listenable.merge([_vm, widget.impostazioni]),
     builder: (context, _) => PopScope(
       // Il tasto indietro chiude prima il pannello.
-      canPop: _vm.selezionato == null && !_elenco,
+      canPop: _vm.selezionato == null && !_elenco && _viaggio == null,
       onPopInvokedWithResult: (uscito, _) {
         if (uscito) return;
-        _vm.selezionato == null ? _tornaAllaMappa() : _vm.seleziona(null);
+        if (_vm.selezionato != null) {
+          _vm.seleziona(null);
+        } else if (_elenco) {
+          _tornaAllaMappa();
+        } else {
+          _chiudiViaggio();
+        }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // Icone della barra di stato leggibili sopra la mappa.
@@ -423,6 +498,12 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     ),
   );
 
+  /// Spazio coperto in alto dai comandi, o dal riquadro del viaggio.
+  double get _alto =>
+      MediaQuery.paddingOf(context).top + (_viaggio == null ? 128 : 200);
+
+  EdgeInsets get _margini => EdgeInsets.only(top: _alto, bottom: 44);
+
   Widget _areaMappa(BuildContext context, BoxConstraints spazio) {
     final alto = MediaQuery.paddingOf(context).top;
     final selezionato = _vm.selezionato;
@@ -436,10 +517,11 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
             RichiestaMappa(
               iniziale: _camera,
               segnaposto: _segnaposto,
+              percorso: _viaggio?.percorso.linea ?? const [],
               scura: Theme.of(context).brightness == Brightness.dark,
               miaPosizione: _vm.posizione != null,
               margini: EdgeInsets.only(
-                top: alto + 128,
+                top: _alto,
                 bottom: selezionato == null
                     ? 44
                     : spazio.maxHeight * _quotaPannello,
@@ -459,12 +541,27 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
             spacing: 12,
             children: [
               _barraRicerca(),
-              SelettoreCarburante(
-                gruppo: _vm.gruppo,
-                altri: _vm.altriGruppi,
-                onScelta: _vm.scegliGruppo,
-              ),
-              _avviso(),
+              if (_viaggio case final v?)
+                _Avviso(
+                  testo:
+                      '${v.daQui ? 'Verso' : 'Da ${v.da} a'} ${v.a}: '
+                      '${v.percorso.km.round()} km, '
+                      '${switch (v.soste.length) {
+                        0 => 'nessuna sosta',
+                        1 => '1 sosta',
+                        final n => '$n soste',
+                      }}',
+                  azioni: {'Vedi le soste': _apriViaggio},
+                  onChiudi: _chiudiViaggio,
+                )
+              else ...[
+                SelettoreCarburante(
+                  gruppo: _vm.gruppo,
+                  altri: _vm.altriGruppi,
+                  onScelta: _vm.scegliGruppo,
+                ),
+                _avviso(),
+              ],
             ],
           ),
         ),
@@ -533,7 +630,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       onMappa: _elenco ? () => _vediSullaMappa(d) : null,
       onNaviga: () => _naviga(d),
       onChiudi: () => _vm.seleziona(null),
-      onVeicolo: _scegliVeicolo,
+      onVeicolo: () => scegliVeicolo(context, widget.impostazioni),
     );
   }
 
@@ -572,6 +669,12 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(56, 56)),
+              onPressed: _apriViaggio,
+              icon: const Icon(Icons.route),
+              label: const Text('Viaggio'),
             ),
             IconButton(
               tooltip: 'Impostazioni',
@@ -641,19 +744,21 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: [
-            TastoGalleggiante(
-              icona: Icons.format_list_bulleted,
-              testo: 'Elenco',
-              onTap: _apriElenco,
-            ),
-            TastoGalleggiante(
-              icona: _vm.soloPreferiti ? Icons.star : Icons.star_border,
-              testo: 'Preferiti',
-              attivo: _vm.soloPreferiti,
-              onTap: _filtraPreferiti,
-            ),
-          ],
+          children: _viaggio != null
+              ? const []
+              : [
+                  TastoGalleggiante(
+                    icona: Icons.format_list_bulleted,
+                    testo: 'Elenco',
+                    onTap: _apriElenco,
+                  ),
+                  TastoGalleggiante(
+                    icona: _vm.soloPreferiti ? Icons.star : Icons.star_border,
+                    testo: 'Preferiti',
+                    attivo: _vm.soloPreferiti,
+                    onTap: _filtraPreferiti,
+                  ),
+                ],
         ),
       ),
       _tastoPosizione(),

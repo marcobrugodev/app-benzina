@@ -78,12 +78,14 @@ class ElencoComuni {
     final q = semplifica(testo);
     if (q.isEmpty) return const [];
     final esatti = <Comune>[], inizio = <Comune>[], dentro = <Comune>[];
+    final parole = q.split(' ');
     for (final (chiave, comune) in _comuni) {
       if (chiave == q) {
         esatti.add(comune);
       } else if (chiave.startsWith(q)) {
         inizio.add(comune);
-      } else if (chiave.contains(' $q')) {
+        // Anche senza le parole piccole: "reggio calabria".
+      } else if (parole.every((p) => ' $chiave'.contains(' $p'))) {
         dentro.add(comune);
       }
     }

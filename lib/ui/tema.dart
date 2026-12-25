@@ -51,6 +51,10 @@ ThemeData creaTema(Brightness luminosita) {
         secondaryContainer: giallo,
         onSecondaryContainer: inchiostro,
         surface: scuro ? const Color(0xFF1B1A16) : Colors.white,
+        surfaceContainerLow: scuro
+            ? const Color(0xFF100F0C)
+            : const Color(0xFFF2F0EA),
+        outline: scuro ? const Color(0xFF8B8676) : const Color(0xFF7A766A),
         onSurface: scuro ? const Color(0xFFFFFBEB) : inchiostro,
         onSurfaceVariant: scuro
             ? const Color(0xFFCFC9B8)
@@ -67,6 +71,7 @@ ThemeData creaTema(Brightness luminosita) {
   return ThemeData(
     colorScheme: schema,
     fontFamily: carattere,
+    appBarTheme: const AppBarTheme(scrolledUnderElevation: 0),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: giallo,
@@ -74,6 +79,15 @@ ThemeData creaTema(Brightness luminosita) {
         minimumSize: const Size(64, 56),
         shape: forma,
         textStyle: testoTasto,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: schema.onSurface,
+        side: BorderSide(color: schema.outline, width: 1.5),
+        minimumSize: const Size(64, 56),
+        shape: forma,
+        textStyle: testoTasto.copyWith(fontSize: 18),
       ),
     ),
     textButtonTheme: TextButtonThemeData(

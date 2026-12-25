@@ -23,6 +23,30 @@ Future<void> apriVeicolo(
   ),
 );
 
+/// Fa scegliere il veicolo in uso; se non ce ne sono, ne aggiunge uno.
+Future<void> scegliVeicolo(
+  BuildContext context,
+  ImpostazioniViewModel viewModel,
+) async {
+  if (viewModel.veicoli.isEmpty) return apriVeicolo(context, viewModel);
+  const aggiungi = -1, modifica = -2;
+  final scelta = await scegliDaElenco(context, 'Quale veicolo?', {
+    for (final (i, v) in viewModel.veicoli.indexed)
+      '${v.titolo} · ${descrizioneVeicolo(v)}': i,
+    'Modifica ${viewModel.veicolo!.titolo}': modifica,
+    'Aggiungi un veicolo': aggiungi,
+  }, viewModel.inUso);
+  if (scelta == null || !context.mounted) return;
+  switch (scelta) {
+    case aggiungi:
+      await apriVeicolo(context, viewModel);
+    case modifica:
+      await apriVeicolo(context, viewModel, posizione: viewModel.inUso);
+    default:
+      viewModel.usa(scelta);
+  }
+}
+
 /// Aggiunta o modifica di un veicolo.
 class VeicoloPage extends StatefulWidget {
   const VeicoloPage({super.key, required this.viewModel, this.posizione});

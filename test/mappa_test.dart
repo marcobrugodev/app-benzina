@@ -8,6 +8,7 @@ import 'package:app_benzina/data/preferenze.dart';
 import 'package:app_benzina/data/servizio_posizione.dart';
 import 'package:app_benzina/data/servizio_pubblicita.dart';
 import 'package:app_benzina/domain/modelli.dart';
+import 'package:app_benzina/domain/comuni.dart';
 import 'package:app_benzina/domain/confronto.dart';
 import 'package:app_benzina/domain/formati.dart';
 import 'package:app_benzina/ui/elenco/elenco_distributori.dart';
@@ -388,6 +389,53 @@ void main() {
     expect(find.textContaining('Panda'), findsOneWidget);
   });
 
+  testWidgets('viaggio: soste consigliate, mappa e ritorno', (t) async {
+    final vm = await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, bologna),
+      veicolo: const Veicolo(
+        nome: 'Punto',
+        capacita: 45,
+        gruppo: Gruppi.diesel,
+        consumo: 18,
+      ),
+    );
+    await t.tap(find.text('Viaggio'));
+    await t.pumpAndSettle();
+    expect(find.text('La mia posizione'), findsOneWidget);
+    await t.tap(find.text('Arrivo'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'reggio calabria');
+    await t.pump();
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await t.tap(find.text('1/4'));
+    await t.pump();
+    await t.ensureVisible(find.text('Trova le soste'));
+    await t.tap(find.text('Trova le soste'));
+    for (var i = 0; i < 40; i++) {
+      await attendi(t);
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    expect(find.textContaining('di guida senza traffico'), findsOneWidget);
+    expect(find.textContaining('Spendi'), findsOneWidget);
+    await scatta(t, 'o-viaggio');
+    await t.ensureVisible(find.text('Vedi sulla mappa'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Vedi sulla mappa'));
+    await t.pumpAndSettle();
+    await attendi(t);
+    expect(vm.gruppo, Gruppi.diesel);
+    expect(mappa.richiesta.percorso.length, greaterThan(100));
+    expect(mappa.segnaposto.length, inInclusiveRange(2, 12));
+    expect(find.textContaining('Verso Reggio di Calabria'), findsOneWidget);
+    await scatta(t, 'p-viaggio-mappa');
+    await t.binding.handlePopRoute();
+    await attendi(t);
+    expect(mappa.richiesta.percorso, isEmpty);
+    expect(find.text('Preferiti'), findsOneWidget);
+  });
+
   testWidgets('tema scuro', (t) async {
     await avvia(
       t,
@@ -397,6 +445,11 @@ void main() {
     expect(find.text('Attiva'), findsOneWidget);
     expect(mappa.richiesta.scura, isTrue);
     await scatta(t, 'f-scuro');
+  });
+
+  test('ricerca: "reggio calabria" trova Reggio di Calabria', () {
+    final trovati = ElencoComuni(dati.distributori).cerca('reggio calabria');
+    expect(trovati.first.provincia, 'RC');
   });
 
   test('gli stili della mappa sono in italiano e senza negozi', () {

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/strade.dart';
 import 'vista_mappa.dart';
 
 /// La mappa vera: MapLibre con le strade di OpenFreeMap.
@@ -17,7 +18,7 @@ class MappaLibre extends StatefulWidget {
 }
 
 class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
-  static const _sorgente = 'distributori';
+  static const _sorgente = 'distributori', _strada = 'percorso';
 
   /// MapLibre conta lo zoom su un mondo largo 512 pixel, l'app su 256.
   static const _scarto = 1.0;
@@ -27,6 +28,7 @@ class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
 
   /// Icone già consegnate allo stile corrente.
   final _icone = <String>{};
+  List<Coordinate> _percorsoDisegnato = const [];
   bool _disegno = false;
   bool _daRidisegnare = false;
 
@@ -43,7 +45,10 @@ class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
     if (prima.margini != _r.margini) {
       unawaited(_mappa?.updateContentInsets(_r.margini));
     }
-    if (!identical(prima.segnaposto, _r.segnaposto)) unawaited(_ridisegna());
+    if (!identical(prima.segnaposto, _r.segnaposto) ||
+        !identical(prima.percorso, _r.percorso)) {
+      unawaited(_ridisegna());
+    }
   }
 
   @override
@@ -81,6 +86,25 @@ class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
     _icone.clear();
     final mappa = _mappa;
     if (mappa == null) return;
+    _percorsoDisegnato = const [];
+    await mappa.addGeoJsonSource(_strada, _geoJson(const []));
+    // Gialla con il bordo nero: si segue bene su entrambe le mappe.
+    for (final (nome, colore, spessore) in [
+      ('bordo', '#14130F', 9.0),
+      ('strada', '#FFD60A', 5.0),
+    ]) {
+      await mappa.addLineLayer(
+        _strada,
+        'percorso-$nome',
+        LineLayerProperties(
+          lineColor: colore,
+          lineWidth: spessore,
+          lineCap: 'round',
+          lineJoin: 'round',
+        ),
+        enableInteraction: false,
+      );
+    }
     await mappa.addGeoJsonSource(_sorgente, _geoJson(const []));
     await mappa.addSymbolLayer(
       _sorgente,
@@ -117,6 +141,23 @@ class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
     ],
   };
 
+  static Map<String, dynamic> _linea(List<Coordinate> punti) => {
+    'type': 'FeatureCollection',
+    'features': [
+      if (punti.length > 1)
+        {
+          'type': 'Feature',
+          'geometry': {
+            'type': 'LineString',
+            'coordinates': [
+              for (final p in punti) [p.lon, p.lat],
+            ],
+          },
+          'properties': <String, dynamic>{},
+        },
+    ],
+  };
+
   /// Un disegno alla volta; se intanto cambia qualcosa si rifà alla fine.
   Future<void> _ridisegna() async {
     if (_disegno) {
@@ -129,6 +170,11 @@ class _MappaLibreState extends State<MappaLibre> implements ComandiMappa {
         _daRidisegnare = false;
         final mappa = _mappa;
         if (mappa == null || !_stilePronto) return;
+        final percorso = _r.percorso;
+        if (!identical(percorso, _percorsoDisegnato)) {
+          await mappa.setGeoJsonSource(_strada, _linea(percorso));
+          _percorsoDisegnato = percorso;
+        }
         final elenco = _r.segnaposto;
         for (final s in elenco) {
           final i = s.icona;

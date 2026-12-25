@@ -26,6 +26,16 @@ String testoDistanza(double km) => km < 1
     ? '${(km * 100).round() * 10} m'
     : '${km.toStringAsFixed(km < 10 ? 1 : 0).replaceAll('.', ',')} km';
 
+/// 460 -> "7 h 40 min"
+String testoDurata(double minuti) {
+  final m = minuti.round();
+  return m < 60 ? '$m min' : '${m ~/ 60} h ${m % 60} min';
+}
+
+/// Indirizzo da mostrare: senza il CAP che spesso segue il numero civico.
+String testoIndirizzo(String testo) =>
+    nomeProprio(testo.replaceFirst(RegExp(r'[\s,-]+\d{5}\s*$'), ''));
+
 /// "REGGIO NELL'EMILIA" -> "Reggio nell'Emilia"
 String nomeProprio(String testo) {
   const minuscole = {

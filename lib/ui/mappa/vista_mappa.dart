@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/strade.dart';
+
 /// Punto e zoom inquadrati. Lo zoom è quello usato nel resto dell'app: a
 /// livello 0 il mondo è largo 256 pixel.
 typedef Inquadratura = ({double lat, double lon, double zoom});
@@ -42,6 +44,7 @@ class RichiestaMappa {
   const RichiestaMappa({
     required this.iniziale,
     required this.segnaposto,
+    this.percorso = const [],
     required this.scura,
     required this.miaPosizione,
     required this.margini,
@@ -53,6 +56,9 @@ class RichiestaMappa {
 
   final Inquadratura iniziale;
   final List<Segnaposto> segnaposto;
+
+  /// Strada da evidenziare; vuota se non c'è un viaggio.
+  final List<Coordinate> percorso;
   final bool scura;
 
   /// Mostra il punto blu; richiede il permesso già concesso.
