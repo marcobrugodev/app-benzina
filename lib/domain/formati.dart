@@ -32,6 +32,14 @@ String testoDurata(double minuti) {
   return m < 60 ? '$m min' : '${m ~/ 60} h ${m % 60} min';
 }
 
+/// "adesso", "20 min fa", "1 ora fa", "3 giorni fa"
+String testoTempoFa(Duration d) {
+  if (d.inMinutes < 1) return 'adesso';
+  if (d.inHours < 1) return '${d.inMinutes} min fa';
+  if (d.inDays < 1) return d.inHours == 1 ? '1 ora fa' : '${d.inHours} ore fa';
+  return d.inDays == 1 ? '1 giorno fa' : '${d.inDays} giorni fa';
+}
+
 /// Indirizzo da mostrare: senza il CAP che spesso segue il numero civico.
 String testoIndirizzo(String testo) =>
     nomeProprio(testo.replaceFirst(RegExp(r'[\s,-]+\d{5}\s*$'), ''));

@@ -236,4 +236,14 @@ class MappaViewModel extends ChangeNotifier {
     notifyListeners();
     return punto;
   }
+
+  /// Se non si trova, la mappa resta com'è.
+  Future<Punto?> trovaPosizionePrecisa() async {
+    final (_, punto) = await servizioPosizione.trova(precisa: true);
+    if (punto != null) {
+      _posizione = punto;
+      notifyListeners();
+    }
+    return punto;
+  }
 }

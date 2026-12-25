@@ -3,10 +3,13 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:app_benzina/data/archivio_dati.dart';
+import 'package:app_benzina/domain/segnalazioni.dart';
+import 'package:app_benzina/data/archivio_segnalazioni.dart';
 import 'package:app_benzina/data/lettore_dati.dart';
 import 'package:app_benzina/data/preferenze.dart';
 import 'package:app_benzina/data/servizio_posizione.dart';
 import 'package:app_benzina/data/servizio_pubblicita.dart';
+import 'package:app_benzina/data/servizio_recensione.dart';
 import 'package:app_benzina/domain/modelli.dart';
 import 'package:app_benzina/domain/comuni.dart';
 import 'package:app_benzina/domain/confronto.dart';
@@ -26,6 +29,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mappa_finta.dart';
+import 'segnalazioni_test.dart' show ArchivioFinto;
 
 /// Cartella in cui salvare le immagini delle schermate, per guardarle:
 /// flutter test test/mappa_test.dart --dart-define=SCHERMATE=cartella
@@ -47,7 +51,8 @@ class _Posizione extends ServizioPosizione {
   final EsitoPosizione esito;
   final Punto? punto;
   @override
-  Future<(EsitoPosizione, Punto?)> trova() async => (esito, punto);
+  Future<(EsitoPosizione, Punto?)> trova({bool precisa = false}) async =>
+      (esito, punto);
 }
 
 class _SenzaPubblicita extends ServizioPubblicita {
@@ -108,6 +113,8 @@ void main() {
     ServizioPosizione posizione, {
     Map<String, Object> salvate = const {},
     Veicolo? veicolo,
+    ServizioRecensione Function(Preferenze)? recensione,
+    ArchivioSegnalazioni? segnalazioni,
   }) async {
     t.view.physicalSize = const Size(1080, 2100);
     t.view.devicePixelRatio = 2.625;
@@ -127,6 +134,8 @@ void main() {
           mappa: vm,
           impostazioni: ImpostazioniViewModel(p),
           pubblicita: _SenzaPubblicita(),
+          recensione: recensione?.call(p),
+          segnalazioni: segnalazioni,
           costruisciMappa: mappa.costruisci,
         ),
       ),
@@ -291,6 +300,9 @@ void main() {
     await attendi(t);
     expect(find.textContaining('vicino a te'), findsOneWidget);
     await scatta(t, 'h-elenco');
+    expect(find.byTooltip('Aggiungi ai preferiti'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Preferito')), findsNothing);
+    expect(find.text('self'), findsNothing);
     await t.tap(find.text('Meno cari'));
     await attendi(t);
     final voci = vm.elenco();
@@ -309,9 +321,15 @@ void main() {
     await attendi(t);
     expect(vm.selezionato!.id, primo.id);
     await scatta(t, 'l-elenco-pannello');
+    // La stella si mette dal pannello; nell'elenco poi si vede soltanto.
+    await t.tap(find.byTooltip('Aggiungi ai preferiti'));
+    await attendi(t);
     await t.binding.handlePopRoute();
     await attendi(t);
     expect(find.byType(PannelloDistributore), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Preferito')), findsOneWidget);
+    expect(find.byTooltip('Togli dai preferiti'), findsNothing);
+    await scatta(t, 'l-elenco-preferito');
     expect(find.byType(ElencoDistributori), findsOneWidget);
 
     vm.seleziona(primo);
@@ -371,6 +389,120 @@ void main() {
     });
   }
 
+  testWidgets('recensione: solo dopo aver chiuso un distributore', (t) async {
+    var chieste = 0;
+    final vm = await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, bologna),
+      salvate: {
+        'aperture': 4,
+        'prima_apertura': DateTime(2026, 12, 1).millisecondsSinceEpoch,
+      },
+      recensione: (p) => ServizioRecensione(
+        p,
+        adesso: () => DateTime(2026, 12, 24, 9),
+        chiedi: () async => chieste++,
+      ),
+    );
+    vm.seleziona(vm.elenco().first.distributore);
+    await attendi(t);
+    await t.pump(const Duration(seconds: 2));
+    expect(chieste, 0);
+    await t.tap(find.byTooltip('Chiudi'));
+    await attendi(t);
+    await t.pump(const Duration(seconds: 2));
+    expect(chieste, 1);
+  });
+
+  testWidgets('segnalazioni: si vedono, si fanno e si annullano', (t) async {
+    final archivio = ArchivioFinto();
+    final d = dati.distributori.firstWhere(
+      (d) => distanzaKm(bologna.lat, bologna.lon, d.lat, d.lon) < 1.5,
+    );
+    final vm = await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, (lat: d.lat, lon: d.lon)),
+      segnalazioni: archivio,
+    );
+    archivio.io = 'altro';
+    archivio.ora = DateTime(2026, 12, 24, 7);
+    await archivio.scrivi(d.id, Problema.chiusa);
+    archivio.io = 'io';
+    archivio.ora = DateTime(2026, 12, 24, 9);
+
+    vm.seleziona(d);
+    await attendi(t);
+    expect(find.text('Chiuso?'), findsOneWidget);
+    expect(find.text('Segnalato da 1 persona, 2 ore fa'), findsOneWidget);
+    await scatta(t, 's-una');
+
+    await t.ensureVisible(find.text('Segnala un problema'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Segnala un problema'));
+    await t.pumpAndSettle();
+    await scatta(t, 's-scelta');
+    await t.tap(find.text('È chiuso'));
+    await attendi(t);
+    await t.pumpAndSettle();
+    expect(find.text('Chiuso'), findsOneWidget);
+    expect(find.textContaining('Grazie!'), findsOneWidget);
+    await scatta(t, 's-due');
+
+    await t.tap(find.text('Annulla'));
+    await attendi(t);
+    expect(find.text('Chiuso?'), findsOneWidget);
+    expect(find.text('È a posto'), findsOneWidget);
+  });
+
+  testWidgets('pannello: si chiude trascinandolo in basso', (t) async {
+    final vm = await avvia(t, _Posizione(EsitoPosizione.trovata, bologna));
+    final d = vm.elenco().first.distributore;
+    vm.seleziona(d);
+    await attendi(t);
+    final chiudi = find.byTooltip('Chiudi');
+    final prima = t.getCenter(chiudi);
+    final presa = prima - const Offset(150, 0);
+
+    // Poco e piano: segue il dito, poi torna al suo posto.
+    final dito = await t.startGesture(presa);
+    for (var i = 0; i < 6; i++) {
+      await dito.moveBy(const Offset(0, 10));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.getCenter(chiudi).dy, greaterThan(prima.dy + 30));
+    await t.pump(const Duration(seconds: 1));
+    await dito.up();
+    await t.pumpAndSettle();
+    expect(vm.selezionato, isNotNull);
+    expect(t.getCenter(chiudi).dy, closeTo(prima.dy, 0.5));
+
+    // Più giù, anche piano: si chiude.
+    final ancora = await t.startGesture(presa);
+    for (var i = 0; i < 16; i++) {
+      await ancora.moveBy(const Offset(0, 10));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.pump(const Duration(seconds: 1));
+    await ancora.up();
+    await attendi(t);
+    expect(vm.selezionato, isNull);
+    expect(find.byType(PannelloDistributore), findsNothing);
+
+    // Uno scatto breve basta.
+    vm.seleziona(d);
+    await attendi(t);
+    await t.flingFrom(presa, const Offset(0, 60), 1200);
+    await attendi(t);
+    expect(vm.selezionato, isNull);
+  });
+
+  testWidgets('segnalazioni spente: nessun tasto', (t) async {
+    final vm = await avvia(t, _Posizione(EsitoPosizione.trovata, bologna));
+    vm.seleziona(vm.elenco().first.distributore);
+    await attendi(t);
+    expect(find.text('Segnala un problema'), findsNothing);
+  });
+
   testWidgets('gruppi: disegno diverso per tema chiaro e scuro', (t) async {
     await t.runAsync(() async {
       for (final minimo in [null, 1787]) {
@@ -406,6 +538,8 @@ void main() {
     await attendi(t);
     await t.tap(find.textContaining('Furgone'));
     await t.pumpAndSettle();
+    // Qui si sceglie soltanto: le modifiche stanno nelle impostazioni.
+    expect(find.textContaining('Modifica'), findsNothing);
     await t.tap(find.textContaining('Panda'));
     await t.pumpAndSettle();
     await attendi(t);

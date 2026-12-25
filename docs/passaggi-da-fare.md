@@ -36,3 +36,11 @@ Per usare il tuo telefono: attiva **Opzioni sviluppatore > Debug USB**, collegal
 - **Identificativo dell'app**: ora è `com.appbenzina.app_benzina`. Dopo la pubblicazione **non si può più cambiare**.
 - **Nome**: ora è "App Benzina". L'icona gialla e nera è pronta.
 - **Firma di pubblicazione**: va creato un certificato tuo, da conservare con cura.
+
+## Dopo la pubblicazione: richiesta di recensione
+
+In `configurazione.json` metti `"PUBBLICATA": true` e ricompila. Finché non c'è, l'app non chiede recensioni e non mostra "Lascia una recensione" nelle impostazioni, perché la pagina sul Play Store non esiste ancora.
+
+## Segnalazioni degli utenti
+
+La parte nell'app è pronta. Per condividerle tra gli utenti segui [segnalazioni-firebase.md](segnalazioni-firebase.md).

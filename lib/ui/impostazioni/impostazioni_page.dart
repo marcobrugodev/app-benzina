@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../configurazione.dart';
 import '../../data/preferenze.dart';
 import '../../data/servizio_pubblicita.dart';
+import '../../data/servizio_recensione.dart';
 import '../../domain/confronto.dart';
 import '../../domain/formati.dart';
 import '../scelte.dart';
@@ -65,6 +66,13 @@ class ImpostazioniPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             for (final (esito, testo) in _legenda) _VoceLegenda(esito, testo),
+            if (Configurazione.pubblicata) ...[
+              const _Titolo('Ti piace l\'app?'),
+              const _Collegamento(
+                'Lascia una recensione',
+                ServizioRecensione.apriStore,
+              ),
+            ],
             const _Titolo('Dati e privacy'),
             Text(
               [

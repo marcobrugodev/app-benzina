@@ -34,7 +34,7 @@ class _Archivio implements ArchivioDati {
 
 class _Posizione extends ServizioPosizione {
   @override
-  Future<(EsitoPosizione, Punto?)> trova() async =>
+  Future<(EsitoPosizione, Punto?)> trova({bool precisa = false}) async =>
       (EsitoPosizione.negata, null);
 }
 

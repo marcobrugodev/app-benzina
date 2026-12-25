@@ -94,6 +94,39 @@ class Preferenze {
     _p.setDouble('zona_zoom', v.zoom);
   }
 
+  String get segnalazioniDiProva => _p.getString('segnalazioni_prova') ?? '{}';
+  set segnalazioniDiProva(String v) => _p.setString('segnalazioni_prova', v);
+
+  /// Codice casuale con cui si segnala, e quanto serve per riusarlo.
+  String? get codiceAnonimo => _p.getString('anonimo_codice');
+  set codiceAnonimo(String? v) => _testo('anonimo_codice', v);
+  String? get rinnovoAnonimo => _p.getString('anonimo_rinnovo');
+  set rinnovoAnonimo(String? v) => _testo('anonimo_rinnovo', v);
+
+  void _testo(String chiave, String? v) =>
+      v == null ? _p.remove(chiave) : _p.setString(chiave, v);
+
+  int get aperture => _p.getInt('aperture') ?? 0;
+  set aperture(int v) => _p.setInt('aperture', v);
+
+  DateTime? get primaApertura => _data('prima_apertura');
+  set primaApertura(DateTime? v) => _salvaData('prima_apertura', v);
+
+  DateTime? get ultimaRecensione => _data('ultima_recensione');
+  set ultimaRecensione(DateTime? v) => _salvaData('ultima_recensione', v);
+
+  int get richiesteRecensione => _p.getInt('richieste_recensione') ?? 0;
+  set richiesteRecensione(int v) => _p.setInt('richieste_recensione', v);
+
+  DateTime? _data(String chiave) {
+    final ms = _p.getInt(chiave);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  void _salvaData(String chiave, DateTime? v) => v == null
+      ? _p.remove(chiave)
+      : _p.setInt(chiave, v.millisecondsSinceEpoch);
+
   T _scelta<T extends Enum>(List<T> valori, String chiave, T predefinita) {
     final nome = _p.getString(chiave);
     return valori.where((v) => v.name == nome).firstOrNull ?? predefinita;

@@ -6,6 +6,7 @@ import '../../domain/modelli.dart';
 import '../../domain/veicolo.dart';
 import '../tema.dart';
 import 'tasto_preferito.dart';
+import 'trascinabile.dart';
 
 /// Tutto su un distributore, in un solo pannello.
 class PannelloDistributore extends StatelessWidget {
@@ -23,6 +24,8 @@ class PannelloDistributore extends StatelessWidget {
     required this.onChiudi,
     required this.onVeicolo,
     this.onMappa,
+    this.avvisi,
+    this.segnala,
   });
 
   final Distributore distributore;
@@ -46,8 +49,16 @@ class PannelloDistributore extends StatelessWidget {
   /// Porta al distributore sulla mappa; null se la si sta già guardando.
   final VoidCallback? onMappa;
 
+  /// Segnalazioni degli utenti e tasto per farne una; null se spente.
+  final Widget? avvisi, segnala;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Trascinabile(
+    onChiudi: onChiudi,
+    costruisci: (context, maniglia) => _corpo(context, maniglia),
+  );
+
+  Widget _corpo(BuildContext context, Widget Function(Widget) maniglia) {
     final colori = Theme.of(context).colorScheme;
     return Material(
       color: colori.surface,
@@ -58,16 +69,18 @@ class PannelloDistributore extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _testata(context),
+          maniglia(_testata(context)),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  ?avvisi,
                   if (risultato case final r?) _Evidenza(r, gruppo),
                   if (risultato case final r?) _pieno(context, r.prezzo),
                   _Tabella(distributore, gruppo, adesso),
+                  ?segnala,
                 ],
               ),
             ),
@@ -115,73 +128,61 @@ class PannelloDistributore extends StatelessWidget {
       if (d.indirizzo.isNotEmpty) testoIndirizzo(d.indirizzo),
       '${nomeProprio(d.comune)} (${d.provincia})',
     ].join(', ');
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragEnd: (t) {
-        if ((t.primaryVelocity ?? 0) > 200) onChiudi();
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 8, 12),
-        child: Column(
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(right: 12, bottom: 4),
-              decoration: BoxDecoration(
-                color: tenue.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 12),
+      child: Column(
+        children: [
+          Container(
+            width: 44,
+            height: 5,
+            margin: const EdgeInsets.only(right: 12, bottom: 4),
+            decoration: BoxDecoration(
+              color: tenue.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(2),
             ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          d.bandiera.isEmpty ? 'Distributore' : d.bandiera,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        d.bandiera.isEmpty ? 'Distributore' : d.bandiera,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
                         ),
-                        if (d.autostrada)
-                          Text(
-                            'In autostrada',
-                            style: TextStyle(fontSize: 14, color: tenue),
-                          ),
+                      ),
+                      if (d.autostrada)
                         Text(
-                          luogo,
+                          'In autostrada',
                           style: TextStyle(fontSize: 14, color: tenue),
                         ),
-                        if (distanza case final km?)
-                          Text(
-                            '${testoDistanza(km)} in linea d\'aria',
-                            style: TextStyle(fontSize: 14, color: tenue),
-                          ),
-                      ],
-                    ),
+                      Text(luogo, style: TextStyle(fontSize: 14, color: tenue)),
+                      if (distanza case final km?)
+                        Text(
+                          '${testoDistanza(km)} in linea d\'aria',
+                          style: TextStyle(fontSize: 14, color: tenue),
+                        ),
+                    ],
                   ),
                 ),
-                TastoPreferito(attivo: preferito, onTap: onPreferito),
-                IconButton(
-                  tooltip: 'Chiudi',
-                  iconSize: 28,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  onPressed: onChiudi,
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              TastoPreferito(attivo: preferito, onTap: onPreferito),
+              IconButton(
+                tooltip: 'Chiudi',
+                iconSize: 28,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: onChiudi,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

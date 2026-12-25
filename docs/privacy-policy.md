@@ -8,15 +8,24 @@ Ultimo aggiornamento: [DATA]
 App Benzina è sviluppata da [NOME E COGNOME o RAGIONE SOCIALE]. Per qualsiasi domanda sulla privacy scrivi a [INDIRIZZO EMAIL].
 
 ## In breve
-- Non serve registrarsi e non raccogliamo dati sui nostri server.
-- La posizione serve solo a mostrarti i distributori vicini e noi non la riceviamo.
-- L'app usa servizi di altri (la mappa e la pubblicità di Google) che trattano alcuni dati.
+- Non serve registrarsi. Raccogliamo solo le segnalazioni sui distributori, con un codice casuale al posto del nome.
+- La posizione serve a mostrarti i distributori vicini e a controllare che tu sia sul posto quando segnali: noi non la riceviamo.
+- L'app usa servizi di altri (la mappa, la pubblicità e le segnalazioni su server di Google) che trattano alcuni dati.
 
 ## Posizione
 Con il tuo permesso l'app legge la posizione del telefono per centrare la mappa e calcolare la distanza dai distributori e, se lo chiedi, il percorso di un viaggio. Tutti i calcoli avvengono sul telefono: non comunichiamo a nessuno dove vuoi andare. Puoi negare o togliere il permesso in qualsiasi momento dalle impostazioni del telefono: potrai comunque cercare una città. L'app non usa la posizione quando è chiusa.
 
 ## Dati salvati sul telefono
 Restano solo sul tuo telefono e si cancellano disinstallando l'app: carburante scelto, veicoli inseriti (nome, carburante, capacità, consumo), distributori preferiti, scelte dell'elenco, tema, app di navigazione preferita, ultima zona della mappa vista e ultimi prezzi scaricati.
+
+## Segnalazioni sui distributori
+Quando apri un distributore, l'app legge le segnalazioni degli altri utenti. Per farlo riceve da Google Firebase un codice casuale, che non contiene nome, email o numero di telefono.
+
+Se segnali un problema salviamo: il distributore, il tipo di problema, data e ora e il codice casuale. Gli altri utenti vedono solo quante persone hanno segnalato e quando. Prima dell'invio l'app controlla sul telefono che tu sia vicino al distributore: la tua posizione non viene inviata, ma la segnalazione fa capire che eri nei dintorni.
+
+Puoi annullare una tua segnalazione dall'app finché è visibile: viene cancellata. Le altre smettono di essere mostrate dopo un periodo tra 1 e 60 giorni, secondo il tipo, e sono cancellate entro [PERIODO, ad esempio 12 mesi]. Disinstallando l'app perdi il codice e non possiamo più collegarti alle segnalazioni fatte.
+
+I dati sono conservati su Google Cloud Firestore, a Milano; l'accesso anonimo è gestito da Firebase Authentication, che può trattare anche l'indirizzo IP e operare fuori dall'Unione europea. Google agisce per nostro conto. Informativa: https://firebase.google.com/support/privacy
 
 ## Servizi di terzi
 
@@ -38,7 +47,7 @@ Quando tocchi "Indicazioni" le coordinate del distributore passano all'app che h
 
 ## Basi giuridiche
 - Posizione e pubblicità personalizzata: il tuo consenso.
-- Funzionamento e sicurezza dell'app: esecuzione del servizio richiesto e legittimo interesse.
+- Segnalazioni, funzionamento e sicurezza dell'app: esecuzione del servizio richiesto e legittimo interesse.
 
 ## I tuoi diritti
 Puoi chiedere accesso, rettifica, cancellazione, limitazione e opposizione, revocare il consenso e presentare reclamo al Garante per la protezione dei dati personali (https://www.garanteprivacy.it). Per i dati trattati da Google puoi usare anche gli strumenti del tuo account Google.

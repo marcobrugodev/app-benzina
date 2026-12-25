@@ -4,9 +4,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'configurazione.dart';
 import 'data/archivio_dati.dart';
+import 'data/archivio_segnalazioni.dart';
 import 'data/preferenze.dart';
+import 'data/segnalazioni_firebase.dart';
 import 'data/servizio_posizione.dart';
 import 'data/servizio_pubblicita.dart';
+import 'data/servizio_recensione.dart';
 import 'ui/impostazioni/impostazioni_view_model.dart';
 import 'ui/mappa/mappa_libre.dart';
 import 'ui/mappa/mappa_page.dart';
@@ -34,7 +37,26 @@ Future<void> main() async {
       ),
       impostazioni: ImpostazioniViewModel(preferenze),
       pubblicita: ServizioPubblicita(),
+      segnalazioni: _segnalazioni(preferenze),
+      recensione: Configurazione.pubblicata
+          ? ServizioRecensione(preferenze)
+          : null,
     ),
+  );
+}
+
+ArchivioSegnalazioni? _segnalazioni(Preferenze preferenze) {
+  if (Configurazione.segnalazioniDiProva) {
+    return SegnalazioniDiProva(preferenze);
+  }
+  if (Configurazione.firebaseProgetto.isEmpty ||
+      Configurazione.firebaseChiave.isEmpty) {
+    return null;
+  }
+  return SegnalazioniFirebase(
+    preferenze,
+    progetto: Configurazione.firebaseProgetto,
+    chiave: Configurazione.firebaseChiave,
   );
 }
 
@@ -44,12 +66,16 @@ class AppBenzina extends StatelessWidget {
     required this.mappa,
     required this.impostazioni,
     required this.pubblicita,
+    this.recensione,
+    this.segnalazioni,
     this.costruisciMappa = MappaLibre.new,
   });
 
   final MappaViewModel mappa;
   final ImpostazioniViewModel impostazioni;
   final ServizioPubblicita pubblicita;
+  final ServizioRecensione? recensione;
+  final ArchivioSegnalazioni? segnalazioni;
   final CostruttoreMappa costruisciMappa;
 
   @override
@@ -73,6 +99,8 @@ class AppBenzina extends StatelessWidget {
       viewModel: mappa,
       impostazioni: impostazioni,
       pubblicita: pubblicita,
+      recensione: recensione,
+      segnalazioni: segnalazioni,
       costruisciMappa: costruisciMappa,
     ),
   );

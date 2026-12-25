@@ -10,7 +10,13 @@ enum EsitoPosizione { trovata, negata, negataSempre, spenta, nonDisponibile }
 class ServizioPosizione {
   static const _attesa = Duration(seconds: 12);
 
-  Future<(EsitoPosizione, Punto?)> trova() async {
+  /// Oltre questa incertezza (metri) la posizione non è precisa.
+  static const _incertezzaMassima = 500.0;
+
+  /// [precisa]: solo una posizione di adesso e con poca incertezza, per
+  /// sapere se si è davvero in un posto. In auto quella di due minuti fa può
+  /// essere lontana chilometri.
+  Future<(EsitoPosizione, Punto?)> trova({bool precisa = false}) async {
     try {
       var permesso = await Geolocator.checkPermission();
       if (permesso == LocationPermission.denied) {
@@ -32,7 +38,8 @@ class ServizioPosizione {
       );
       if (nota != null &&
           DateTime.now().difference(nota.timestamp) <
-              const Duration(minutes: 2)) {
+              Duration(seconds: precisa ? 15 : 120) &&
+          (!precisa || nota.accuracy <= _incertezzaMassima)) {
         return (
           EsitoPosizione.trovata,
           (lat: nota.latitude, lon: nota.longitude),
@@ -40,22 +47,27 @@ class ServizioPosizione {
       }
       try {
         final p = await Geolocator.getCurrentPosition(
+          // Con meno precisione Android non accende il GPS: senza rete non
+          // si troverebbe niente.
           locationSettings: Platform.isAndroid
               // Il servizio di Google aprirebbe una seconda finestra se la
               // sua "precisione della posizione" è spenta.
               ? AndroidSettings(
-                  accuracy: LocationAccuracy.medium,
+                  accuracy: LocationAccuracy.high,
                   timeLimit: _attesa,
                   forceLocationManager: true,
                 )
               : const LocationSettings(
-                  accuracy: LocationAccuracy.medium,
+                  accuracy: LocationAccuracy.high,
                   timeLimit: _attesa,
                 ),
         );
+        if (precisa && p.accuracy > _incertezzaMassima) {
+          return (EsitoPosizione.nonDisponibile, null);
+        }
         return (EsitoPosizione.trovata, (lat: p.latitude, lon: p.longitude));
       } catch (_) {
-        if (nota == null) rethrow;
+        if (nota == null || precisa) rethrow;
         return (
           EsitoPosizione.trovata,
           (lat: nota.latitude, lon: nota.longitude),

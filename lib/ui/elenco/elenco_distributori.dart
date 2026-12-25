@@ -4,7 +4,6 @@ import '../../domain/confronto.dart';
 import '../../domain/elenco.dart';
 import '../../domain/formati.dart';
 import '../../domain/veicolo.dart';
-import '../distributore/tasto_preferito.dart';
 import '../mappa/mappa_view_model.dart';
 import '../mappa/selettore_carburante.dart';
 import '../scelte.dart';
@@ -79,9 +78,6 @@ class ElencoDistributori extends StatelessWidget {
                                 ),
                                 onTap: () =>
                                     _vm.seleziona(voci[i - 1].distributore),
-                                onPreferito: () => _vm.cambiaPreferito(
-                                  voci[i - 1].distributore,
-                                ),
                               ),
                       ),
               ),
@@ -89,11 +85,15 @@ class ElencoDistributori extends StatelessWidget {
           ),
           Positioned(
             left: 12,
+            right: 12,
             bottom: 16,
-            child: TastoGalleggiante(
-              icona: Icons.map,
-              testo: 'Mappa',
-              onTap: onMappa,
+            child: Center(
+              child: TastoGalleggiante(
+                icona: Icons.map,
+                testo: 'Mappa',
+                inRisalto: true,
+                onTap: onMappa,
+              ),
             ),
           ),
         ],
@@ -206,8 +206,8 @@ class ElencoDistributori extends StatelessWidget {
       return _Vuoto(
         icona: Icons.star_border,
         testo:
-            'Non hai ancora preferiti. Tocca la stella accanto a un '
-            'distributore per ritrovarlo qui.',
+            'Non hai ancora preferiti. Apri un distributore e tocca la '
+            'stella per ritrovarlo qui.',
         azioni: {'Mostra tutti': () => _vm.mostraSoloPreferiti(false)},
       );
     }
@@ -245,7 +245,6 @@ class _Riga extends StatelessWidget {
     required this.veicolo,
     required this.preferito,
     required this.onTap,
-    required this.onPreferito,
   });
 
   final VoceElenco voce;
@@ -253,7 +252,6 @@ class _Riga extends StatelessWidget {
   final Veicolo? veicolo;
   final bool preferito;
   final VoidCallback onTap;
-  final VoidCallback onPreferito;
 
   @override
   Widget build(BuildContext context) {
@@ -273,21 +271,31 @@ class _Riga extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
             child: Row(
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        d.bandiera.isEmpty ? 'Distributore' : d.bandiera,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        children: [
+                          if (preferito) ...[
+                            const _Stellina(),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              d.bandiera.isEmpty ? 'Distributore' : d.bandiera,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       Text(
                         [
@@ -303,6 +311,8 @@ class _Riga extends StatelessWidget {
                         [
                           if (voce.distanza case final km?) testoDistanza(km),
                           if (d.autostrada) 'in autostrada',
+                          // Il self è la norma: si segnala solo l'eccezione.
+                          if (prezzo != null && !prezzo.self) 'servito',
                           if (pieno != null) 'pieno ${testoEuro(pieno)}',
                         ].join(' · '),
                         style: const TextStyle(
@@ -353,7 +363,6 @@ class _Riga extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(r.prezzo.self ? 'self' : 'servito', style: tenue),
                     ],
                   )
                 else
@@ -365,8 +374,6 @@ class _Riga extends StatelessWidget {
                       style: tenue,
                     ),
                   ),
-                const SizedBox(width: 4),
-                TastoPreferito(attivo: preferito, onTap: onPreferito),
               ],
             ),
           ),
@@ -374,6 +381,23 @@ class _Riga extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Segna i preferiti: nera su giallo, perché il giallo su bianco non si vede.
+class _Stellina extends StatelessWidget {
+  const _Stellina();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(2),
+    decoration: const BoxDecoration(color: giallo, shape: BoxShape.circle),
+    child: const Icon(
+      Icons.star,
+      size: 15,
+      color: inchiostro,
+      semanticLabel: 'Preferito',
+    ),
+  );
 }
 
 class _Filtro extends StatelessWidget {
@@ -473,6 +497,50 @@ class _Vuoto extends StatelessWidget {
   );
 }
 
+/// Ombra sfumata dei tasti sospesi: li stacca da mappa ed elenco senza un
+/// contorno netto.
+class OmbraMorbida extends StatelessWidget {
+  const OmbraMorbida({super.key, required this.child});
+
+  static final raggio = BorderRadius.circular(16);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scuro = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: raggio,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: scuro ? 0.5 : 0.22),
+            blurRadius: 5,
+            offset: const Offset(0, 1),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: scuro ? 0.6 : 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      // Al buio le ombre non si vedono: aiuta un filo di luce sul bordo.
+      position: DecorationPosition.background,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: raggio,
+          border: scuro
+              ? Border.all(color: Colors.white.withValues(alpha: 0.16))
+              : null,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// Tasto con scritta sospeso sopra la mappa o l'elenco.
 class TastoGalleggiante extends StatelessWidget {
   const TastoGalleggiante({
@@ -481,6 +549,7 @@ class TastoGalleggiante extends StatelessWidget {
     required this.testo,
     required this.onTap,
     this.attivo,
+    this.inRisalto = false,
   });
 
   final IconData icona;
@@ -490,41 +559,48 @@ class TastoGalleggiante extends StatelessWidget {
   /// Null se non è un interruttore.
   final bool? attivo;
 
+  /// Giallo pieno, per il tasto più importante della schermata.
+  final bool inRisalto;
+
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
-    final acceso = attivo ?? false;
+    final acceso = inRisalto || (attivo ?? false);
     final davanti = acceso ? inchiostro : colori.onSurface;
     return Semantics(
       button: true,
       toggled: attivo,
-      child: Material(
-        color: acceso ? giallo : colori.surface,
-        elevation: 4,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                Icon(icona, color: davanti),
-                Flexible(
-                  child: Text(
-                    testo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: davanti,
+      child: OmbraMorbida(
+        child: Material(
+          color: acceso ? giallo : colori.surface,
+          borderRadius: OmbraMorbida.raggio,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: inRisalto ? 24 : 14,
+                vertical: 15,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  Icon(icona, color: davanti),
+                  Flexible(
+                    child: Text(
+                      testo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: davanti,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

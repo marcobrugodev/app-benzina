@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
 import '../../data/servizio_navigazione.dart';
 import '../../data/servizio_posizione.dart';
 import '../../data/servizio_pubblicita.dart';
+import '../../data/servizio_recensione.dart';
+import '../../data/archivio_segnalazioni.dart';
+import '../distributore/segnalazioni.dart';
+import '../distributore/segnalazioni_view_model.dart';
 import '../../domain/comuni.dart';
 import '../../domain/confronto.dart';
 import '../../domain/formati.dart';
@@ -35,12 +39,20 @@ class MappaPage extends StatefulWidget {
     required this.viewModel,
     required this.impostazioni,
     required this.pubblicita,
+    this.recensione,
+    this.segnalazioni,
     this.costruisciMappa = MappaLibre.new,
   });
 
   final MappaViewModel viewModel;
   final ImpostazioniViewModel impostazioni;
   final ServizioPubblicita pubblicita;
+
+  /// Null finché l'app non è sullo store.
+  final ServizioRecensione? recensione;
+
+  /// Null: segnalazioni spente.
+  final ArchivioSegnalazioni? segnalazioni;
 
   /// Sostituibile nei test, dove la mappa vera non può esistere.
   final CostruttoreMappa costruisciMappa;
@@ -81,6 +93,16 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     },
   );
 
+  late final SegnalazioniViewModel? _segnalazioni =
+      switch (widget.segnalazioni) {
+        final a? => SegnalazioniViewModel(
+          archivio: a,
+          trovaPosizione: _vm.trovaPosizionePrecisa,
+          adesso: _vm.adesso,
+        ),
+        null => null,
+      };
+
   /// Il viaggio mostrato sulla mappa.
   Viaggio? _viaggio;
   Veicolo? _veicolo;
@@ -95,6 +117,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     _vm.addListener(_alCambiamento);
     _veicolo = widget.impostazioni.veicolo;
     widget.impostazioni.addListener(_alCambioVeicolo);
+    widget.recensione?.apertura();
     unawaited(_vm.avvia());
     unawaited(_avvio());
   }
@@ -121,8 +144,10 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      widget.recensione?.ritorno();
       unawaited(_vm.aggiorna());
     } else if (state == AppLifecycleState.paused) {
+      widget.recensione?.uscita();
       _vm.preferenze.zona = _camera;
     }
   }
@@ -133,10 +158,12 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     _vm.removeListener(_alCambiamento);
     widget.impostazioni.removeListener(_alCambioVeicolo);
     _viaggi.dispose();
+    _segnalazioni?.dispose();
     super.dispose();
   }
 
   void _alCambiamento() {
+    unawaited(_segnalazioni?.apri(_vm.selezionato));
     if (_vm.confronto != _confrontoDisegnato ||
         _vm.selezionato?.id != _selezionatoDisegnato ||
         _vm.preferiti != _preferitiDisegnati ||
@@ -302,6 +329,21 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     onTocco: () =>
         _vaiA(g.lat, g.lon, (_camera.zoom + 2).clamp(0, zoomSenzaGruppi + 1)),
   );
+
+  /// Chiuso un distributore la ricerca è finita: se è il caso, è il momento
+  /// meno fastidioso per chiedere una recensione.
+  Future<void> _chiudiPannello() async {
+    _vm.seleziona(null);
+    final recensione = widget.recensione;
+    if (recensione == null || !recensione.eMomento) return;
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!mounted ||
+        _vm.selezionato != null ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    await recensione.forseChiedi();
+  }
 
   void _seleziona(Distributore d) {
     _mappaToccata = true;
@@ -643,8 +685,16 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       onPreferito: () => _vm.cambiaPreferito(d),
       onMappa: _elenco ? () => _vediSullaMappa(d) : null,
       onNaviga: () => _naviga(d),
-      onChiudi: () => _vm.seleziona(null),
+      onChiudi: _chiudiPannello,
       onVeicolo: () => scegliVeicolo(context, widget.impostazioni),
+      avvisi: switch (_segnalazioni) {
+        final s? => AvvisiSegnalazioni(s),
+        null => null,
+      },
+      segnala: switch (_segnalazioni) {
+        final s? => TastoSegnala(s),
+        null => null,
+      },
     );
   }
 
@@ -791,12 +841,17 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
 
   Widget _tastoPosizione() {
     final colori = Theme.of(context).colorScheme;
-    return FloatingActionButton(
-      tooltip: 'La mia posizione',
-      backgroundColor: colori.surface,
-      foregroundColor: colori.primary,
-      onPressed: _centraPosizione,
-      child: const Icon(Icons.my_location, size: 28),
+    return OmbraMorbida(
+      child: FloatingActionButton(
+        tooltip: 'La mia posizione',
+        backgroundColor: colori.surface,
+        foregroundColor: colori.primary,
+        elevation: 0,
+        highlightElevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: OmbraMorbida.raggio),
+        onPressed: _centraPosizione,
+        child: const Icon(Icons.my_location, size: 28),
+      ),
     );
   }
 

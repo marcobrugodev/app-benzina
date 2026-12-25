@@ -29,21 +29,17 @@ Future<void> scegliVeicolo(
   ImpostazioniViewModel viewModel,
 ) async {
   if (viewModel.veicoli.isEmpty) return apriVeicolo(context, viewModel);
-  const aggiungi = -1, modifica = -2;
+  const aggiungi = -1;
   final scelta = await scegliDaElenco(context, 'Quale veicolo?', {
     for (final (i, v) in viewModel.veicoli.indexed)
       '${v.titolo} · ${descrizioneVeicolo(v)}': i,
-    'Modifica ${viewModel.veicolo!.titolo}': modifica,
     'Aggiungi un veicolo': aggiungi,
   }, viewModel.inUso);
   if (scelta == null || !context.mounted) return;
-  switch (scelta) {
-    case aggiungi:
-      await apriVeicolo(context, viewModel);
-    case modifica:
-      await apriVeicolo(context, viewModel, posizione: viewModel.inUso);
-    default:
-      viewModel.usa(scelta);
+  if (scelta == aggiungi) {
+    await apriVeicolo(context, viewModel);
+  } else {
+    viewModel.usa(scelta);
   }
 }
 

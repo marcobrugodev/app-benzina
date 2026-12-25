@@ -12,6 +12,17 @@ abstract final class Configurazione {
     return Uri.parse(_urlDati.endsWith('/') ? _urlDati : '$_urlDati/');
   }
 
+  /// Da accendere quando l'app è sullo store: prima non c'è nulla da valutare.
+  static const pubblicata = bool.fromEnvironment('PUBBLICATA');
+
+  /// Mostra le segnalazioni senza condividerle: solo per provarle.
+  static const segnalazioniDiProva = bool.fromEnvironment('SEGNALAZIONI_PROVA');
+
+  /// Progetto Firebase delle segnalazioni condivise. La chiave non è un
+  /// segreto (sta dentro l'app): a proteggere i dati sono le regole.
+  static const firebaseProgetto = String.fromEnvironment('FIREBASE_PROGETTO');
+  static const firebaseChiave = String.fromEnvironment('FIREBASE_CHIAVE');
+
   static const urlPrivacy = String.fromEnvironment('URL_PRIVACY');
 
   /// Senza un ID proprio si usano gli annunci di prova di Google.

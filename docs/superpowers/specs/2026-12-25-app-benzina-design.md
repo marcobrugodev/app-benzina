@@ -63,3 +63,7 @@ Banner AdMob con ID di prova, consenso UMP, testo privacy policy per Google Site
 0. Ambiente e progetto vuoto. 1. Dati. 2. Logica e test. 3. Mappa. 4. Pannello e veicolo. 5. Pubblicità e privacy. 6. Rifinitura e preparazione Play Store.
 
 Dopo ogni tappa: `flutter analyze`, `flutter test`, prova dell'utente. Test per lettura file, media, colori e costo del pieno.
+
+## Segnalazioni e recensione
+- Segnalazioni: prezzo diverso, chiuso, senza carburante, in disuso. Una a persona per distributore, solo entro 500 m, modificabile e annullabile. Una persona = dubbio, due = avviso in evidenza. Scadono dopo 2, 2, 1 e 60 giorni; "È a posto" smentisce quelle precedenti. Il prezzo ufficiale non cambia mai. Servizio online previsto: Firebase.
+- Recensione: dopo 5 aperture e 3 giorni, chiudendo un distributore; ogni 120 giorni, al massimo tre volte. Spenta finché l'app non è sullo store.
