@@ -4,7 +4,7 @@ import '../../domain/comuni.dart';
 import '../../domain/formati.dart';
 import '../../domain/modelli.dart';
 import '../../domain/veicolo.dart';
-import '../comuni/ricerca_comune.dart';
+import '../comuni/ricerca_luogo.dart';
 import '../impostazioni/impostazioni_view_model.dart';
 import '../impostazioni/veicolo_page.dart';
 import '../mappa/mappa_view_model.dart';
@@ -160,7 +160,7 @@ class ViaggioPage extends StatelessWidget {
     if (mappa.posizione != null) {
       final qui = await scegliDaElenco(context, 'Da dove parti?', const {
         'La mia posizione': true,
-        'Cerca una città': false,
+        'Cerca un altro posto': false,
       }, viewModel.partenza == null);
       if (qui == null || !context.mounted) return;
       if (qui) {
@@ -172,11 +172,14 @@ class ViaggioPage extends StatelessWidget {
     if (c != null) viewModel.partenza = c;
   }
 
-  Future<Comune?> _cerca(BuildContext context) async {
+  Future<Luogo?> _cerca(BuildContext context) async {
     final comuni = mappa.comuni;
     if (comuni == null) return null;
-    return Navigator.of(context).push<Comune>(
-      MaterialPageRoute(builder: (_) => RicercaComune(comuni: comuni)),
+    return Navigator.of(context).push<Luogo>(
+      MaterialPageRoute(
+        builder: (_) =>
+            RicercaLuogo(comuni: comuni, indirizzi: mappa.indirizzi),
+      ),
     );
   }
 }

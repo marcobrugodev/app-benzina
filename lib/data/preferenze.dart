@@ -94,6 +94,12 @@ class Preferenze {
     _p.setDouble('zona_zoom', v.zoom);
   }
 
+  /// Altezza dell'ultimo banner; null se non se ne mostrano.
+  double? get altezzaBanner => _p.getDouble('altezza_banner');
+  set altezzaBanner(double? v) => v == null
+      ? _p.remove('altezza_banner')
+      : _p.setDouble('altezza_banner', v);
+
   String get segnalazioniDiProva => _p.getString('segnalazioni_prova') ?? '{}';
   set segnalazioniDiProva(String v) => _p.setString('segnalazioni_prova', v);
 

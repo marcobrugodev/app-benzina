@@ -1,13 +1,19 @@
 import 'formati.dart';
 import 'modelli.dart';
 
-class Comune {
-  const Comune(this.nome, this.provincia, this.lat, this.lon, this.impianti);
+/// Un posto cercato: un indirizzo preciso o un [Comune] intero.
+class Luogo {
+  const Luogo(this.nome, this.lat, this.lon);
 
   final String nome;
-  final String provincia;
   final double lat;
   final double lon;
+}
+
+class Comune extends Luogo {
+  const Comune(super.nome, this.provincia, super.lat, super.lon, this.impianti);
+
+  final String provincia;
   final int impianti;
 }
 

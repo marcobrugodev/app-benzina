@@ -10,6 +10,23 @@ enum EsitoPosizione { trovata, negata, negataSempre, spenta, nonDisponibile }
 class ServizioPosizione {
   static const _attesa = Duration(seconds: 12);
 
+  /// L'ultima posizione nota, anche vecchia: subito e senza chiedere niente.
+  Future<Punto?> ultima() async {
+    try {
+      final permesso = await Geolocator.checkPermission();
+      if (permesso != LocationPermission.always &&
+          permesso != LocationPermission.whileInUse) {
+        return null;
+      }
+      final p = await Geolocator.getLastKnownPosition(
+        forceAndroidLocationManager: Platform.isAndroid,
+      );
+      return p == null ? null : (lat: p.latitude, lon: p.longitude);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Oltre questa incertezza (metri) la posizione non è precisa.
   static const _incertezzaMassima = 500.0;
 

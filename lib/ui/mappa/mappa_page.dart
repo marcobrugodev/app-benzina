@@ -15,7 +15,7 @@ import '../../domain/confronto.dart';
 import '../../domain/formati.dart';
 import '../../domain/modelli.dart';
 import '../../domain/raggruppamento.dart';
-import '../comuni/ricerca_comune.dart';
+import '../comuni/ricerca_luogo.dart';
 import '../distributore/pannello_distributore.dart';
 import '../elenco/elenco_distributori.dart';
 import '../impostazioni/impostazioni_page.dart';
@@ -83,6 +83,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   int? _selezionatoDisegnato;
   Set<int>? _preferitiDisegnati, _preferitiGruppi;
   bool? _filtroDisegnato, _filtroGruppi;
+  Luogo? _luogoDisegnato;
   bool _elenco = false;
 
   late final _viaggi = ViaggioViewModel(
@@ -124,9 +125,17 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
 
   /// Prima la posizione, poi il consenso: mai due richieste insieme.
   Future<void> _avvio() async {
+    // Il GPS può metterci diversi secondi: intanto si parte dall'ultima nota.
+    final nota = await _vm.servizioPosizione.ultima();
+    if (!mounted) return;
+    if (nota != null && !_mappaToccata) await _vaiA(nota.lat, nota.lon);
     final punto = await _vm.trovaPosizione();
     if (!mounted) return;
-    if (punto != null && !_mappaToccata) await _vaiA(punto.lat, punto.lon);
+    final spostati =
+        punto != null &&
+        (nota == null ||
+            distanzaKm(nota.lat, nota.lon, punto.lat, punto.lon) > 0.2);
+    if (spostati && !_mappaToccata) await _vaiA(punto.lat, punto.lon);
     await widget.pubblicita.avvia();
   }
 
@@ -167,7 +176,8 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     if (_vm.confronto != _confrontoDisegnato ||
         _vm.selezionato?.id != _selezionatoDisegnato ||
         _vm.preferiti != _preferitiDisegnati ||
-        _vm.soloPreferiti != _filtroDisegnato) {
+        _vm.soloPreferiti != _filtroDisegnato ||
+        _vm.luogo != _luogoDisegnato) {
       unawaited(_aggiornaSegnaposto());
     }
   }
@@ -207,6 +217,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     final numero = ++_disegno;
     final selezionato = _vm.selezionato;
     final preferiti = _vm.preferiti, filtro = _vm.soloPreferiti;
+    final luogo = _vm.luogo;
     // Largo il doppio dello schermo: spostandosi i prezzi sono già pronti.
     final riquadro = Riquadro.intorno(
       _camera.lat,
@@ -268,6 +279,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
                 pittore,
               )
             : _segnapostoGruppo(g, confronto, pittore),
+      // Di una città non serve segnare il centro.
+      if (luogo != null && luogo is! Comune && viaggio == null)
+        _segnapostoLuogo(luogo, pittore),
     ]);
     // Nel frattempo la mappa si è mossa: vale il disegno più recente.
     if (!mounted || numero != _disegno) return;
@@ -277,8 +291,21 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
       _selezionatoDisegnato = selezionato?.id;
       _preferitiDisegnati = preferiti;
       _filtroDisegnato = filtro;
+      _luogoDisegnato = luogo;
     });
   }
+
+  /// L'indirizzo cercato. Sta dietro ai prezzi, che sono da toccare.
+  Future<Segnaposto> _segnapostoLuogo(
+    Luogo l,
+    PittoreSegnaposto pittore,
+  ) async => Segnaposto(
+    chiave: 'luogo',
+    lat: l.lat,
+    lon: l.lon,
+    icona: await pittore.luogo(),
+    onTocco: () => _vaiA(l.lat, l.lon, _zoomIndirizzo(l)),
+  );
 
   Future<Segnaposto> _segnapostoPrezzo(
     Distributore d,
@@ -357,15 +384,36 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   Future<void> _cerca() async {
     final comuni = _vm.comuni;
     if (comuni == null) return;
-    final c = await Navigator.of(context).push<Comune>(
-      MaterialPageRoute(builder: (_) => RicercaComune(comuni: comuni)),
+    final c = await Navigator.of(context).push<Luogo>(
+      MaterialPageRoute(
+        builder: (_) => RicercaLuogo(comuni: comuni, indirizzi: _vm.indirizzi),
+      ),
     );
     if (c == null || !mounted) return;
     _mappaToccata = true;
     _vm.seleziona(null);
-    _vm.scegliCitta(c);
+    _vm.scegliLuogo(c);
     setState(() => _avvisoPosizioneChiuso = true);
-    await _vaiA(c.lat, c.lon);
+    await _vaiA(c.lat, c.lon, c is Comune ? _zoomVicino : _zoomIndirizzo(c));
+  }
+
+  /// Il più vicino possibile, ma con qualche distributore già in vista.
+  double _zoomIndirizzo(Luogo l) {
+    final distributori = _vm.confronto?.distributori ?? const <Distributore>[];
+    var zoom = 16.0;
+    for (; zoom > 11; zoom -= 0.5) {
+      final r = Riquadro.intorno(
+        l.lat,
+        l.lon,
+        zoom,
+        _spazio.width - 60,
+        _spazio.height - _margini.vertical - 60,
+      );
+      if (distributori.where((d) => r.contiene(d.lat, d.lon)).length >= 3) {
+        break;
+      }
+    }
+    return zoom;
   }
 
   Future<void> _centraPosizione() async {
@@ -374,7 +422,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
     if (punto == null) {
       setState(() => _avvisoPosizioneChiuso = false);
     } else {
-      _vm.scegliCitta(null);
+      _vm.scegliLuogo(null);
       await _vaiA(punto.lat, punto.lon);
     }
   }
@@ -533,7 +581,10 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
           body: Column(
             children: [
               Expanded(child: LayoutBuilder(builder: _areaMappa)),
-              BannerPubblicita(servizio: widget.pubblicita),
+              BannerPubblicita(
+                servizio: widget.pubblicita,
+                preferenze: _vm.preferenze,
+              ),
             ],
           ),
         ),
@@ -699,7 +750,7 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
   }
 
   Widget _barraRicerca() {
-    final citta = _vm.citta;
+    final luogo = _vm.luogo;
     final colori = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -721,9 +772,9 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          _elenco && citta != null
-                              ? citta.nome
-                              : 'Cerca una città',
+                          _elenco && luogo != null
+                              ? luogo.nome
+                              : 'Città o indirizzo',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 18),
@@ -798,10 +849,10 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
         EsitoPosizione.spenta => 'La posizione del telefono è spenta.',
         EsitoPosizione.nonDisponibile =>
           'Non riesco a trovare la tua posizione.',
-        _ => 'Senza la posizione puoi cercare una città.',
+        _ => 'Senza la posizione puoi cercare una città o una via.',
       },
       azioni: {
-        'Cerca città': _cerca,
+        'Cerca': _cerca,
         if (esito == EsitoPosizione.spenta ||
             esito == EsitoPosizione.negataSempre)
           'Attiva': () => _vm.servizioPosizione.apriImpostazioni(esito),

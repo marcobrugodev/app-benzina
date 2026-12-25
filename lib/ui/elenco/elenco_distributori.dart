@@ -60,7 +60,7 @@ class ElencoDistributori extends StatelessWidget {
                         key: ValueKey((
                           _vm.ordine,
                           _vm.gruppo,
-                          _vm.citta,
+                          _vm.luogo,
                           _vm.raggio,
                           _vm.soloPreferiti,
                         )),
@@ -171,9 +171,9 @@ class ElencoDistributori extends StatelessWidget {
     final data = _vm.dati?.data;
     final dove = _vm.soloPreferiti
         ? 'tra i preferiti'
-        : _vm.citta == null
+        : _vm.luogo == null
         ? 'vicino a te'
-        : 'vicino a ${_vm.citta!.nome}';
+        : 'vicino a ${_vm.luogo!.nome}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       child: Text(

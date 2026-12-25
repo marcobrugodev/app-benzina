@@ -6,6 +6,7 @@ import 'configurazione.dart';
 import 'data/archivio_dati.dart';
 import 'data/archivio_segnalazioni.dart';
 import 'data/preferenze.dart';
+import 'data/ricerca_indirizzi.dart';
 import 'data/segnalazioni_firebase.dart';
 import 'data/servizio_posizione.dart';
 import 'data/servizio_pubblicita.dart';
@@ -34,6 +35,7 @@ Future<void> main() async {
         archivio: archivio,
         preferenze: preferenze,
         servizioPosizione: ServizioPosizione(),
+        indirizzi: RicercaIndirizzi(),
       ),
       impostazioni: ImpostazioniViewModel(preferenze),
       pubblicita: ServizioPubblicita(),

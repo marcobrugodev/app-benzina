@@ -5,7 +5,7 @@ import 'package:app_benzina/domain/comuni.dart';
 import 'package:app_benzina/domain/confronto.dart';
 import 'package:app_benzina/domain/modelli.dart';
 import 'package:app_benzina/domain/veicolo.dart';
-import 'package:app_benzina/ui/comuni/ricerca_comune.dart';
+import 'package:app_benzina/ui/comuni/ricerca_luogo.dart';
 import 'package:app_benzina/ui/distributore/pannello_distributore.dart';
 import 'package:app_benzina/ui/impostazioni/impostazioni_page.dart';
 import 'package:app_benzina/ui/impostazioni/impostazioni_view_model.dart';
@@ -204,15 +204,15 @@ void main() {
   });
 
   testWidgets('ricerca: trova e restituisce il comune', (t) async {
-    Comune? scelto;
+    Luogo? scelto;
     await t.pumpWidget(
       pagina(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () async => scelto = await Navigator.push<Comune>(
+            onPressed: () async => scelto = await Navigator.push<Luogo>(
               context,
               MaterialPageRoute(
-                builder: (_) => RicercaComune(comuni: ElencoComuni(elenco)),
+                builder: (_) => RicercaLuogo(comuni: ElencoComuni(elenco)),
               ),
             ),
             child: const Text('apri'),

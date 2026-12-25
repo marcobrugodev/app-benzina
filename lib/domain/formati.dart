@@ -41,8 +41,23 @@ String testoTempoFa(Duration d) {
 }
 
 /// Indirizzo da mostrare: senza il CAP che spesso segue il numero civico.
-String testoIndirizzo(String testo) =>
-    nomeProprio(testo.replaceFirst(RegExp(r'[\s,-]+\d{5}\s*$'), ''));
+/// Toglie anche gli zeri e le ripetizioni: "VIA VIA ROMA 0087 87 9A".
+String testoIndirizzo(String testo) {
+  final parole = <String>[];
+  for (final p
+      in testo
+          .replaceFirst(RegExp(r'[\s-]+$'), '')
+          .replaceFirst(RegExp(r'[\s,-]+\d{5}\s*$'), '')
+          .trim()
+          .split(RegExp(r'\s+'))) {
+    final parola = p.replaceFirst(RegExp(r'^0+(?=\d+$)'), '');
+    final ripetibile =
+        RegExp(r'^\d+$').hasMatch(parola) || parola.toUpperCase() == 'VIA';
+    if (ripetibile && parole.isNotEmpty && parole.last == parola) continue;
+    parole.add(parola);
+  }
+  return nomeProprio(parole.join(' '));
+}
 
 /// "REGGIO NELL'EMILIA" -> "Reggio nell'Emilia"
 String nomeProprio(String testo) {

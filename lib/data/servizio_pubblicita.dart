@@ -11,6 +11,11 @@ class ServizioPubblicita extends ChangeNotifier {
   /// Si possono caricare annunci.
   bool get pronta => _pronta;
 
+  bool _decisa = false;
+
+  /// Si sa già se gli annunci sono permessi.
+  bool get decisa => _decisa;
+
   bool _sceltePrivacy = false;
 
   /// L'utente può rivedere il consenso dalle impostazioni.
@@ -57,10 +62,11 @@ class ServizioPubblicita extends ChangeNotifier {
           PrivacyOptionsRequirementStatus.required;
       if (permesso && !_pronta) await MobileAds.instance.initialize();
       _pronta = permesso;
-      notifyListeners();
     } catch (e) {
       debugPrint('Annunci non disponibili: $e');
     }
+    _decisa = true;
+    notifyListeners();
   }
 
   Future<void> mostraSceltePrivacy() async {

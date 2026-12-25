@@ -58,10 +58,9 @@ class Veicolo {
   /// Il nome, o in mancanza il carburante.
   String get titolo => nome.isEmpty ? 'Veicolo $gruppo' : nome;
 
-  /// Costo del pieno in centesimi; null se il carburante si vende in un'altra
-  /// unità di misura.
+  /// Costo del pieno in centesimi; null se il carburante non è adatto.
   int? costoPieno(Prezzo prezzo) =>
-      Gruppi.alChilo(prezzo.carburante.gruppo) == aChili
+      Gruppi.adatto(prezzo.carburante.gruppo, gruppo)
       ? costoPienoCentesimi(prezzo, capacita)
       : null;
 

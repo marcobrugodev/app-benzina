@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -50,9 +51,15 @@ class _Posizione extends ServizioPosizione {
   _Posizione(this.esito, [this.punto]);
   final EsitoPosizione esito;
   final Punto? punto;
+  Punto? nota;
+  Completer<void>? attesa;
   @override
-  Future<(EsitoPosizione, Punto?)> trova({bool precisa = false}) async =>
-      (esito, punto);
+  Future<Punto?> ultima() async => nota;
+  @override
+  Future<(EsitoPosizione, Punto?)> trova({bool precisa = false}) async {
+    await attesa?.future;
+    return (esito, punto);
+  }
 }
 
 class _SenzaPubblicita extends ServizioPubblicita {
@@ -179,16 +186,42 @@ void main() {
     await scatta(t, 'a-posizione');
   });
 
+  testWidgets('avvio: prima l\'ultima posizione nota, poi quella vera', (
+    t,
+  ) async {
+    const modena = (lat: 44.6471, lon: 10.9252);
+    final p = _Posizione(EsitoPosizione.trovata, bologna)
+      ..nota = modena
+      ..attesa = Completer();
+    await avvia(t, p);
+    expect(mappa.camera.value.lon, closeTo(modena.lon, 0.001));
+    p.attesa!.complete();
+    await attendi(t);
+    expect(mappa.camera.value.lon, closeTo(bologna.lon, 0.001));
+  });
+
+  testWidgets('indirizzo cercato: spillo e distributori in vista', (t) async {
+    final vm = await avvia(t, _Posizione(EsitoPosizione.trovata, bologna));
+    bool spillo() => mappa.segnaposto.any((s) => s.chiave == 'luogo');
+    vm.scegliLuogo(const Luogo('Via Prova 1, Bologna', 44.5, 11.35));
+    await attendi(t);
+    expect(spillo(), isTrue);
+    // Di una città non si segna il centro.
+    vm.scegliLuogo(vm.comuni!.cerca('bologna').first);
+    await attendi(t);
+    expect(spillo(), isFalse);
+  });
+
   testWidgets('senza permesso mostra l\'Italia e propone la ricerca', (
     t,
   ) async {
     await avvia(t, _Posizione(EsitoPosizione.negata));
-    expect(find.text('Cerca città'), findsOneWidget);
+    expect(find.text('Cerca'), findsOneWidget);
     expect(mappa.segnaposto.length, inInclusiveRange(5, 80));
     expect(mappa.segnaposto.every((s) => s.chiave.startsWith('g')), isTrue);
     await scatta(t, 'b-italia');
 
-    await t.tap(find.text('Cerca città'));
+    await t.tap(find.text('Cerca'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'bologna');
     await t.pump();
@@ -196,7 +229,7 @@ void main() {
     await t.pumpAndSettle();
     await attendi(t);
     expect(mappa.camera.value.lat, closeTo(bologna.lat, 0.05));
-    expect(find.text('Cerca città'), findsNothing);
+    expect(find.text('Cerca'), findsNothing);
   });
 
   testWidgets('tocco: si apre il pannello, indietro lo chiude', (t) async {
@@ -357,7 +390,7 @@ void main() {
     await attendi(t);
     expect(find.text('Usa la mia posizione'), findsOneWidget);
     await scatta(t, 'm-elenco-vuoto');
-    vm.scegliCitta(vm.comuni!.cerca('bologna').first);
+    vm.scegliLuogo(vm.comuni!.cerca('bologna').first);
     await attendi(t);
     expect(find.textContaining('vicino a Bologna'), findsOneWidget);
   });

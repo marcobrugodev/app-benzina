@@ -13,6 +13,17 @@ abstract final class Gruppi {
   /// Tasti sempre visibili sopra la mappa, in ordine.
   static const principali = [benzina, diesel, gpl, metano, ottani100];
 
+  /// Prodotti che vanno nello stesso serbatoio, oltre a quello normale.
+  static const _varianti = {
+    benzina: {ottani100, 'Benzina speciale'},
+    diesel: {'Diesel speciale', 'Gasolio invernale', 'HVO'},
+  };
+
+  /// Se [gruppo] va bene per un veicolo che usa [delVeicolo].
+  static bool adatto(String gruppo, String delVeicolo) =>
+      gruppo == delVeicolo ||
+      (_varianti[delVeicolo]?.contains(gruppo) ?? false);
+
   /// Metano e GNL si vendono al chilo, gli altri al litro.
   static bool alChilo(String gruppo) => gruppo == metano || gruppo == gnl;
 

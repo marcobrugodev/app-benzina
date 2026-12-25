@@ -4,13 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../configurazione.dart';
+import '../../data/preferenze.dart';
 import '../../data/servizio_pubblicita.dart';
 
 /// Banner sotto la mappa: occupa spazio proprio, quindi non copre nulla.
 class BannerPubblicita extends StatefulWidget {
-  const BannerPubblicita({super.key, required this.servizio});
+  const BannerPubblicita({
+    super.key,
+    required this.servizio,
+    required this.preferenze,
+  });
 
   final ServizioPubblicita servizio;
+  final Preferenze preferenze;
 
   @override
   State<BannerPubblicita> createState() => _BannerPubblicitaState();
@@ -22,6 +28,10 @@ class _BannerPubblicitaState extends State<BannerPubblicita> {
   BannerAd? _annuncio;
   bool _caricato = false;
   int? _larghezza;
+
+  /// Spazio tenuto da parte finché non si sa se arriva un annuncio: senza, i
+  /// tasti in basso si sposterebbero sotto il dito poco dopo l'avvio.
+  late double? _riservata = widget.preferenze.altezzaBanner;
   int _richiesta = 0;
   Timer? _attesa;
 
@@ -53,7 +63,12 @@ class _BannerPubblicitaState extends State<BannerPubblicita> {
 
   Future<void> _carica() async {
     if (!widget.servizio.pronta) {
-      if (_annuncio != null) setState(_togli);
+      if (!widget.servizio.decisa) return;
+      widget.preferenze.altezzaBanner = null;
+      setState(() {
+        _togli();
+        _riservata = null;
+      });
       return;
     }
     final larghezza = _larghezza;
@@ -86,7 +101,11 @@ class _BannerPubblicitaState extends State<BannerPubblicita> {
     );
     // Lo spazio si riserva subito: la mappa non si sposta sotto le dita
     // quando arriva l'annuncio.
-    setState(() => _annuncio = annuncio);
+    widget.preferenze.altezzaBanner = misura.height.toDouble();
+    setState(() {
+      _annuncio = annuncio;
+      _riservata = null;
+    });
     unawaited(annuncio.load());
   }
 
@@ -105,7 +124,7 @@ class _BannerPubblicitaState extends State<BannerPubblicita> {
       child: SafeArea(
         top: false,
         child: annuncio == null
-            ? const SizedBox(width: double.infinity)
+            ? SizedBox(width: double.infinity, height: _riservata ?? 0)
             : SizedBox(
                 width: double.infinity,
                 height: annuncio.size.height.toDouble(),

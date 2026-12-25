@@ -49,6 +49,34 @@ class PittoreSegnaposto {
           );
   }
 
+  /// Il posto cercato: uno spillo, diverso dai prezzi.
+  Future<Icona> luogo() => _ricorda('luogo', (nome) {
+    const lato = 38.0, altezza = 48.0, raggio = lato / 2 - 2;
+    return _immagine(nome, const Size(lato, altezza), (tela) {
+      const centro = Offset(lato / 2, lato / 2);
+      final forma = Path.combine(
+        PathOperation.union,
+        Path()..addOval(Rect.fromCircle(center: centro, radius: raggio)),
+        Path()
+          ..moveTo(centro.dx - raggio * 0.75, centro.dy + raggio * 0.6)
+          ..lineTo(centro.dx + raggio * 0.75, centro.dy + raggio * 0.6)
+          ..lineTo(centro.dx, altezza - 2)
+          ..close(),
+      );
+      tela
+        ..drawPath(
+          forma,
+          Paint()
+            ..color = Colors.white
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = 4,
+        )
+        ..drawPath(forma, Paint()..color = inchiostro)
+        ..drawCircle(centro, raggio * 0.45, Paint()..color = giallo);
+    });
+  });
+
   Future<Icona> _ricorda(
     String nome,
     Future<Icona> Function(String nome) disegna,

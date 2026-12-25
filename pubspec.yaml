@@ -10,6 +10,7 @@ dependencies:
   crypto: ^3.0.8
   flutter:
     sdk: flutter
+  geocoding: ^5.1.0
   geolocator: ^14.2.0
   google_mobile_ads: ^9.3.0
   http: ^1.7.0

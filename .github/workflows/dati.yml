@@ -5,10 +5,19 @@ name: Dati carburanti
 
 on:
   schedule:
-    # Orari UTC. Il MIMIT pubblica verso le 7:50 UTC; il secondo giro serve
-    # se il primo e' arrivato troppo presto o e' fallito.
-    - cron: "37 8 * * *"
+    # Orari UTC. Il MIMIT pubblica verso le 7:50 UTC. GitHub a volte salta o
+    # ritarda un giro: gli altri servono di riserva e, se i dati sono gia'
+    # online, non pubblicano niente.
+    - cron: "17 8 * * *"
+    - cron: "43 9 * * *"
     - cron: "7 12 * * *"
+    - cron: "37 16 * * *"
+  # Anche quando cambia questo lavoro.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dati.yml"
+      - "strumenti/dati/**"
   workflow_dispatch:
 
 permissions:

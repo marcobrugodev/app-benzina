@@ -13,7 +13,7 @@ App Benzina è sviluppata da [NOME E COGNOME o RAGIONE SOCIALE]. Per qualsiasi d
 - L'app usa servizi di altri (la mappa, la pubblicità e le segnalazioni su server di Google) che trattano alcuni dati.
 
 ## Posizione
-Con il tuo permesso l'app legge la posizione del telefono per centrare la mappa e calcolare la distanza dai distributori e, se lo chiedi, il percorso di un viaggio. Tutti i calcoli avvengono sul telefono: non comunichiamo a nessuno dove vuoi andare. Puoi negare o togliere il permesso in qualsiasi momento dalle impostazioni del telefono: potrai comunque cercare una città. L'app non usa la posizione quando è chiusa.
+Con il tuo permesso l'app legge la posizione del telefono per centrare la mappa e calcolare la distanza dai distributori e, se lo chiedi, il percorso di un viaggio. Tutti i calcoli avvengono sul telefono; se cerchi una via, leggi anche "Ricerca degli indirizzi". Puoi negare o togliere il permesso in qualsiasi momento dalle impostazioni del telefono: potrai comunque cercare una città. L'app non usa la posizione quando è chiusa.
 
 ## Dati salvati sul telefono
 Restano solo sul tuo telefono e si cancellano disinstallando l'app: carburante scelto, veicoli inseriti (nome, carburante, capacità, consumo), distributori preferiti, scelte dell'elenco, tema, app di navigazione preferita, ultima zona della mappa vista e ultimi prezzi scaricati.
@@ -31,6 +31,9 @@ I dati sono conservati su Google Cloud Firestore, a Milano; l'accesso anonimo è
 
 ### Mappa (OpenFreeMap)
 Le strade sono scaricate da OpenFreeMap, che può ricevere dati tecnici come l'indirizzo IP e la zona di mappa visualizzata. Non servono account né identificativi. Sito e informativa: https://openfreemap.org
+
+### Ricerca degli indirizzi
+Le città si cercano sul telefono. Se cerchi una via, il testo scritto passa al servizio di ricerca del telefono: su Android di solito è di Google, su iPhone è di Apple. Vale la loro informativa: https://policies.google.com/privacy e https://www.apple.com/legal/privacy/
 
 ### Pubblicità (Google AdMob)
 L'app mostra un banner pubblicitario. Google e i suoi partner possono trattare identificativo pubblicitario, indirizzo IP (da cui si ricava una posizione approssimativa), dati sul dispositivo e interazioni con gli annunci, per mostrare e misurare gli annunci e prevenire le frodi.

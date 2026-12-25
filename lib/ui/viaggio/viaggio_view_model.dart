@@ -72,11 +72,11 @@ class ViaggioViewModel extends ChangeNotifier {
   static const minutiMassimi = 10.0;
   static const _quantiConvenienti = 6;
 
-  Comune? _partenza, _arrivo;
+  Luogo? _partenza, _arrivo;
 
   /// Null per partire dalla propria posizione.
-  Comune? get partenza => _partenza;
-  Comune? get arrivo => _arrivo;
+  Luogo? get partenza => _partenza;
+  Luogo? get arrivo => _arrivo;
 
   double _livello = 0.5;
 
@@ -94,8 +94,8 @@ class ViaggioViewModel extends ChangeNotifier {
 
   int _richiesta = 0;
 
-  set partenza(Comune? v) => _cambia(() => _partenza = v);
-  set arrivo(Comune? v) => _cambia(() => _arrivo = v);
+  set partenza(Luogo? v) => _cambia(() => _partenza = v);
+  set arrivo(Luogo? v) => _cambia(() => _arrivo = v);
   set livello(double v) => _cambia(() => _livello = v);
 
   /// Cambiata una scelta, il risultato di prima non vale più.
@@ -181,7 +181,7 @@ class ViaggioViewModel extends ChangeNotifier {
     Percorso percorso,
     Map<int, (Distributore, Prezzo)> offerte,
     Veicolo veicolo,
-    Comune arrivo,
+    Luogo arrivo,
   ) {
     final candidate = [
       for (final f in percorso.fermate)

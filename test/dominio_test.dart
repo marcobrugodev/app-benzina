@@ -12,6 +12,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'aiuti.dart';
 
 void main() {
+  test('indirizzi del ministero ripuliti', () {
+    expect(
+      testoIndirizzo('VIA MAZZINI 0087 0087 9A 40138'),
+      'Via Mazzini 87 9a',
+    );
+    expect(testoIndirizzo('BERTI PICHAT 20 0020'), 'Berti Pichat 20');
+    expect(testoIndirizzo('VIA VIA DELLA PACE 71 40010'), 'Via della Pace 71');
+    expect(testoIndirizzo('VIA ROMA 374, 00171 - -'), 'Via Roma 374');
+    // Chilometri e numeri veri restano.
+    expect(testoIndirizzo('S.P. X KM. 7,050 01010'), contains('7,050'));
+    expect(testoIndirizzo('VIA ROMA 10 100'), 'Via Roma 10 100');
+  });
+
   group('costo del pieno', () {
     test('50 litri a 1,799', () {
       expect(testoEuro(costoPienoCentesimi(prezzo(1799), 50)), '89,95 €');
@@ -30,6 +43,28 @@ void main() {
       expect(auto.costoPieno(prezzo(1500, gruppo: Gruppi.metano)), isNull);
       expect(metano.costoPieno(prezzo(1500, gruppo: Gruppi.metano)), 1800);
       expect(metano.costoPieno(prezzo(1799)), isNull);
+    });
+    test('solo con il carburante del veicolo, o una sua variante', () {
+      const punto = Veicolo(nome: 'Punto', capacita: 45, gruppo: Gruppi.diesel);
+      const panda = Veicolo(nome: 'Panda', capacita: 37);
+      const gpl = Veicolo(nome: 'Gas', capacita: 40, gruppo: Gruppi.gpl);
+      bool mostra(Veicolo v, String gruppo) =>
+          v.costoPieno(prezzo(1799, gruppo: gruppo)) != null;
+      for (final g in [
+        'Diesel',
+        'Diesel speciale',
+        'Gasolio invernale',
+        'HVO',
+      ]) {
+        expect(mostra(punto, g), isTrue, reason: g);
+        expect(mostra(panda, g), isFalse, reason: g);
+      }
+      for (final g in ['Benzina', '100 ottani', 'Benzina speciale']) {
+        expect(mostra(panda, g), isTrue, reason: g);
+        expect(mostra(punto, g), isFalse, reason: g);
+        expect(mostra(gpl, g), isFalse, reason: g);
+      }
+      expect(mostra(gpl, 'GPL'), isTrue);
     });
     test('capacità con virgola o punto', () {
       expect(Veicolo.leggiCapacita(' 45,5 '), 45.5);

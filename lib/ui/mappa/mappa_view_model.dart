@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/archivio_dati.dart';
 import '../../data/preferenze.dart';
+import '../../data/ricerca_indirizzi.dart';
 import '../../data/servizio_posizione.dart';
 import '../../domain/comuni.dart';
 import '../../domain/confronto.dart';
@@ -15,6 +16,7 @@ class MappaViewModel extends ChangeNotifier {
     required this.archivio,
     required this.preferenze,
     required this.servizioPosizione,
+    this.indirizzi,
     this.adesso = DateTime.now,
   }) : _gruppo = preferenze.gruppo,
        _preferiti = preferenze.preferiti,
@@ -24,6 +26,9 @@ class MappaViewModel extends ChangeNotifier {
   final ArchivioDati archivio;
   final Preferenze preferenze;
   final ServizioPosizione servizioPosizione;
+
+  /// Null: si cercano solo le città.
+  final RicercaIndirizzi? indirizzi;
   final DateTime Function() adesso;
 
   static const intervalloAggiornamento = Duration(hours: 1);
@@ -55,13 +60,13 @@ class MappaViewModel extends ChangeNotifier {
   EsitoPosizione? _esitoPosizione;
   EsitoPosizione? get esitoPosizione => _esitoPosizione;
 
-  Comune? _citta;
+  Luogo? _luogo;
 
-  /// Città cercata; null se ci si riferisce alla propria posizione.
-  Comune? get citta => _citta;
+  /// Città o indirizzo cercato; null se ci si riferisce alla propria posizione.
+  Luogo? get luogo => _luogo;
 
   /// Punto da cui si misurano le distanze nell'elenco.
-  Punto? get riferimento => switch (_citta) {
+  Punto? get riferimento => switch (_luogo) {
     final c? => (lat: c.lat, lon: c.lon),
     null => _posizione,
   };
@@ -208,8 +213,8 @@ class MappaViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void scegliCitta(Comune? v) {
-    _citta = v;
+  void scegliLuogo(Luogo? v) {
+    _luogo = v;
     notifyListeners();
   }
 
