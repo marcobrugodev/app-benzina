@@ -91,7 +91,7 @@ class AppBenzina extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: impostazioni,
     builder: (context, pagina) => MaterialApp(
-      title: 'Carbura',
+      title: 'CarburAuto',
       theme: creaTema(Brightness.light),
       darkTheme: creaTema(Brightness.dark),
       themeMode: switch (impostazioni.tema) {

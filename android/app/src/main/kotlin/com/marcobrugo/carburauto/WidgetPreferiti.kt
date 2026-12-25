@@ -1,4 +1,4 @@
-package com.appbenzina.app_benzina
+package com.marcobrugo.carburauto
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -68,7 +68,7 @@ class WidgetPreferiti : AppWidgetProvider() {
             val vuoto = righe.length() == 0
             vista.setViewVisibility(R.id.vuoto, if (vuoto) View.VISIBLE else View.GONE)
             vista.setViewVisibility(R.id.righe, if (vuoto) View.GONE else View.VISIBLE)
-            vista.setTextViewText(R.id.carburante, dati.optString("gruppo", "Carbura"))
+            vista.setTextViewText(R.id.carburante, dati.optString("gruppo", "CarburAuto"))
             val data = dati.optString("data").split("-")
             vista.setTextViewText(
                 R.id.fonte,

@@ -13,7 +13,7 @@ val chiavi = Properties().apply {
 }
 
 android {
-    namespace = "com.appbenzina.app_benzina"
+    namespace = "com.marcobrugo.carburauto"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -23,8 +23,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.appbenzina.app_benzina"
+        applicationId = "com.marcobrugo.carburauto"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

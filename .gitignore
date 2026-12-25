@@ -51,6 +51,7 @@ app.*.map.json
 /android/chiavi.properties
 /ios/Flutter/Chiavi.xcconfig
 /configurazione.json
+/configurazione-store.json
 
 # Script dati
 __pycache__/

@@ -1,4 +1,4 @@
-package com.appbenzina.app_benzina
+package com.marcobrugo.carburauto
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

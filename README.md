@@ -1,4 +1,4 @@
-# Carbura
+# CarburAuto
 
 Mappa dei distributori italiani con i prezzi dei carburanti.
 Fonte: MIMIT - Osservaprezzi Carburanti, licenza [IODL 2.0](https://www.dati.gov.it/iodl/2.0/).

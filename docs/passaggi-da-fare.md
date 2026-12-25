@@ -33,8 +33,8 @@ Per usare il tuo telefono: attiva **Opzioni sviluppatore > Debug USB**, collegal
 4. Completa le parti tra parentesi quadre in `docs/privacy-policy.md`, pubblicala su Google Sites e metti l'indirizzo in `URL_PRIVACY`.
 
 ## 5. Decisioni prima del Play Store
-- **Identificativo dell'app**: ora è `com.appbenzina.app_benzina`. Dopo la pubblicazione **non si può più cambiare**.
-- **Nome**: scelto "Carbura" (25/12/2026). Prima di pubblicare controlla che sia libero su Play Store, App Store e tra i marchi registrati. L'icona gialla e nera è pronta.
+- **Identificativo dell'app**: `com.marcobrugo.carburauto` (deciso il 25/12/2026). Dopo la pubblicazione **non si può più cambiare**.
+- **Nome**: "CarburAuto", deciso il 25/12/2026. Titolo proposto per lo store: "CarburAuto: prezzi benzina". Esiste il marchio italiano "CARBURAUTO SERVICE" (classi 16 e 37, non app): non usare mai "Service" nel nome; per sicurezza sentire un consulente marchi. L'icona gialla e nera è pronta.
 - **Firma di pubblicazione**: va creato un certificato tuo, da conservare con cura.
 
 ## Dopo la pubblicazione: richiesta di recensione
