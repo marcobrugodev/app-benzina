@@ -19,6 +19,7 @@ import 'package:app_benzina/ui/elenco/elenco_distributori.dart';
 import 'package:app_benzina/domain/veicolo.dart';
 import 'package:app_benzina/main.dart';
 import 'package:app_benzina/ui/distributore/pannello_distributore.dart';
+import 'package:app_benzina/ui/impostazioni/impostazioni_page.dart';
 import 'package:app_benzina/ui/impostazioni/impostazioni_view_model.dart';
 import 'package:app_benzina/ui/mappa/mappa_view_model.dart';
 import 'package:app_benzina/ui/mappa/segnaposto.dart';
@@ -65,6 +66,13 @@ class _Posizione extends ServizioPosizione {
 class _SenzaPubblicita extends ServizioPubblicita {
   @override
   Future<void> avvia() async {}
+}
+
+class _ScelteNonPronte extends ServizioPubblicita {
+  @override
+  bool get sceltePrivacyDisponibili => true;
+  @override
+  Future<bool> mostraSceltePrivacy() async => false;
 }
 
 const bologna = (lat: 44.4949, lon: 11.3426);
@@ -122,6 +130,7 @@ void main() {
     Veicolo? veicolo,
     ServizioRecensione Function(Preferenze)? recensione,
     ArchivioSegnalazioni? segnalazioni,
+    Widget Function(RichiestaMappa)? costruisci,
   }) async {
     t.view.physicalSize = const Size(1080, 2100);
     t.view.devicePixelRatio = 2.625;
@@ -143,7 +152,7 @@ void main() {
           pubblicita: _SenzaPubblicita(),
           recensione: recensione?.call(p),
           segnalazioni: segnalazioni,
-          costruisciMappa: mappa.costruisci,
+          costruisciMappa: costruisci ?? mappa.costruisci,
         ),
       ),
     );
@@ -198,6 +207,25 @@ void main() {
     p.attesa!.complete();
     await attendi(t);
     expect(mappa.camera.value.lon, closeTo(bologna.lon, 0.001));
+  });
+
+  testWidgets('avvio: la mappa lenta a crearsi non fa perdere la posizione', (
+    t,
+  ) async {
+    // MapLibre comunica dov'è mentre si crea, prima di essere pronta.
+    late RichiestaMappa r;
+    await avvia(
+      t,
+      _Posizione(EsitoPosizione.trovata, bologna)..nota = bologna,
+      costruisci: (richiesta) {
+        mappa.richiesta = r = richiesta;
+        return const SizedBox();
+      },
+    );
+    r.onMovimento((lat: 42, lon: 12.5, zoom: 5));
+    r.onPronta(mappa);
+    await attendi(t);
+    expect(mappa.camera.value.lat, bologna.lat);
   });
 
   testWidgets('indirizzo cercato: spillo e distributori in vista', (t) async {
@@ -625,6 +653,28 @@ void main() {
     await attendi(t);
     expect(mappa.richiesta.percorso, isEmpty);
     expect(find.text('Preferiti'), findsOneWidget);
+  });
+
+  testWidgets('scelte sulla pubblicità non pronte: lo dice', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await Preferenze.apri();
+    await t.pumpWidget(
+      MaterialApp(
+        home: ImpostazioniPage(
+          viewModel: ImpostazioniViewModel(p),
+          pubblicita: _ScelteNonPronte(),
+          dataDati: null,
+        ),
+      ),
+    );
+    final voce = find.text('Scelte sulla pubblicità');
+    await t.scrollUntilVisible(voce, 300);
+    await t.ensureVisible(voce);
+    await t.pumpAndSettle();
+    await t.tap(voce);
+    await t.pump();
+    await t.pump();
+    expect(find.textContaining('non è ancora pronta'), findsOneWidget);
   });
 
   testWidgets('tema scuro', (t) async {

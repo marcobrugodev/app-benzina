@@ -73,6 +73,15 @@ def quante(token):
     return sum('document' in x for x in r) if stato == 200 else f'errore {stato}'
 
 
+def configurazione():
+    r = urllib.request.Request(f'{BASE}/config/app', headers={'X-Goog-Api-Key': CHIAVE})
+    try:
+        with urllib.request.urlopen(r, timeout=20) as f:
+            return f.status, json.load(f)
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}')
+
+
 esiti = []
 
 
@@ -107,6 +116,11 @@ try:
     s, _ = leggi(None)
     verifica('negato: leggere senza accesso', s in (401, 403), s)
     negata('negato: altre raccolte', chiama(f'{BASE}/altro', {'fields': {}}, ta))
+    r = configurazione()
+    # 404: si puo' leggere, ma il documento non e' ancora stato creato.
+    verifica('versione minima leggibile senza accesso', r[0] in (200, 404), r)
+    negata('negato: cambiare la versione minima', chiama(f'{BASE}:commit', {'writes': [
+        {'update': {'name': f'{DOCUMENTI}/config/prova', 'fields': {}}}]}, ta))
     verifica('le segnalazioni sono intatte', quante(ta) == 2, quante(ta))
 finally:
     for t, d in ((ta, da), (tb, db)):

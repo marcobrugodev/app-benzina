@@ -60,3 +60,6 @@ __pycache__/
 # Strumenti di Claude, non parte dell'app
 /.claude/
 /skills-lock.json
+
+# Anteprima della pagina dello store: si rigenera dai testi e dalle immagini
+/store/anteprima.html

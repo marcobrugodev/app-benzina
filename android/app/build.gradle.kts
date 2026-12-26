@@ -12,6 +12,18 @@ val chiavi = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// Versione per il Play Store: flutter build appbundle -P firma=store
+// Senza quel comando si usa la firma di prova, come negli APK da provare.
+val perLoStore = providers.gradleProperty("firma").orNull == "store"
+val firma = Properties().apply {
+    if (perLoStore) {
+        val file = rootProject.file("key.properties")
+        if (!file.exists()) throw GradleException("Manca la chiave: usa strumenti/firma/crea-chiave.ps1")
+        file.inputStream().use { load(it) }
+        if (chiavi.getProperty("ADMOB_APP_ID") == null) throw GradleException("Manca ADMOB_APP_ID in chiavi.properties")
+    }
+}
+
 android {
     namespace = "com.marcobrugo.carburauto"
     compileSdk = flutter.compileSdkVersion
@@ -39,11 +51,20 @@ android {
             chiavi.getProperty("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
     }
 
+    signingConfigs {
+        if (perLoStore) {
+            create("store") {
+                storeFile = file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (perLoStore) "store" else "debug")
         }
     }
 }

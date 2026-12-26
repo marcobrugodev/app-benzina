@@ -69,12 +69,20 @@ class ServizioPubblicita extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> mostraSceltePrivacy() async {
+  /// Falso se la finestra non si è aperta: Google la prepara all'avvio e per
+  /// qualche secondo può non essere pronta.
+  Future<bool> mostraSceltePrivacy() async {
+    var aperta = true;
     try {
-      await ConsentForm.showPrivacyOptionsForm(_registra);
+      await ConsentForm.showPrivacyOptionsForm((errore) {
+        _registra(errore);
+        aperta = errore == null;
+      });
     } catch (e) {
       debugPrint('Scelte sulla privacy: $e');
+      aperta = false;
     }
     await _verifica();
+    return aperta;
   }
 }

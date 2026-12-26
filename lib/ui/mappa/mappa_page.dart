@@ -621,7 +621,11 @@ class _MappaPageState extends State<MappaPage> with WidgetsBindingObserver {
                     : spazio.maxHeight * _quotaPannello,
               ),
               onPronta: _mappaPronta,
-              onMovimento: (i) => _camera = i,
+              // Mentre si crea la mappa comunica il punto di partenza: non
+              // deve cancellare la posizione trovata nel frattempo.
+              onMovimento: (i) {
+                if (_mappa != null) _camera = i;
+              },
               onFerma: _aggiornaSegnaposto,
               onTocco: () => _vm.seleziona(null),
             ),

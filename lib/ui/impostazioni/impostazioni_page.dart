@@ -102,7 +102,7 @@ class ImpostazioniPage extends StatelessWidget {
             if (pubblicita.sceltePrivacyDisponibili)
               _Collegamento(
                 'Scelte sulla pubblicità',
-                pubblicita.mostraSceltePrivacy,
+                () => _scelte(context),
               ),
             _Collegamento(
               'Licenze software',
@@ -122,6 +122,20 @@ class ImpostazioniPage extends StatelessWidget {
     (Esito.vecchio, 'Prezzo comunicato da oltre 8 giorni'),
     (Esito.anomalo, 'Prezzo probabilmente sbagliato, da verificare'),
   ];
+
+  Future<void> _scelte(BuildContext context) async {
+    final messaggi = ScaffoldMessenger.of(context);
+    if (await pubblicita.mostraSceltePrivacy()) return;
+    messaggi
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La finestra non è ancora pronta. Riprova tra qualche secondo.',
+          ),
+        ),
+      );
+  }
 
   static Future<void> _apri(BuildContext context, Uri uri) async {
     final messaggi = ScaffoldMessenger.of(context);

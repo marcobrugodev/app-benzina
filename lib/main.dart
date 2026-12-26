@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'configurazione.dart';
 import 'data/archivio_dati.dart';
 import 'data/archivio_segnalazioni.dart';
 import 'data/archivio_storico.dart';
+import 'data/controllo_versione.dart';
 import 'data/preferenze.dart';
 import 'data/ricerca_indirizzi.dart';
 import 'data/segnalazioni_firebase.dart';
@@ -13,6 +15,7 @@ import 'data/servizio_posizione.dart';
 import 'data/servizio_pubblicita.dart';
 import 'data/servizio_recensione.dart';
 import 'data/servizio_widget.dart';
+import 'ui/aggiornamento/aggiornamento_page.dart';
 import 'ui/impostazioni/impostazioni_view_model.dart';
 import 'ui/mappa/mappa_libre.dart';
 import 'ui/mappa/mappa_page.dart';
@@ -50,7 +53,24 @@ Future<void> main() async {
       recensione: Configurazione.pubblicata
           ? ServizioRecensione(preferenze)
           : null,
+      versione: await _versione(preferenze),
     ),
+  );
+}
+
+Future<ControlloVersione?> _versione(Preferenze preferenze) async {
+  if (Configurazione.firebaseProgetto.isEmpty ||
+      Configurazione.firebaseChiave.isEmpty) {
+    return null;
+  }
+  final numero = int.tryParse((await PackageInfo.fromPlatform()).buildNumber);
+  if (numero == null) return null;
+  return ControlloVersione(
+    preferenze,
+    progetto: Configurazione.firebaseProgetto,
+    chiave: Configurazione.firebaseChiave,
+    // Negli APK divisi per processore Flutter somma 1000, 2000 o 4000.
+    versione: numero % 1000,
   );
 }
 
@@ -77,6 +97,7 @@ class AppBenzina extends StatelessWidget {
     required this.pubblicita,
     this.recensione,
     this.segnalazioni,
+    this.versione,
     this.costruisciMappa = MappaLibre.new,
   });
 
@@ -85,6 +106,7 @@ class AppBenzina extends StatelessWidget {
   final ServizioPubblicita pubblicita;
   final ServizioRecensione? recensione;
   final ArchivioSegnalazioni? segnalazioni;
+  final ControlloVersione? versione;
   final CostruttoreMappa costruisciMappa;
 
   @override
@@ -102,6 +124,14 @@ class AppBenzina extends StatelessWidget {
       locale: const Locale('it'),
       supportedLocales: const [Locale('it')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (_, pagine) => switch (versione) {
+        final v? => AggiornamentoObbligatorio(
+          controllo: v,
+          apriStore: ServizioRecensione.apriStore,
+          child: pagine!,
+        ),
+        null => pagine!,
+      },
       home: pagina,
     ),
     child: MappaPage(

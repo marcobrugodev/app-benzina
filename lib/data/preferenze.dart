@@ -116,6 +116,10 @@ class Preferenze {
   int get ultimaPulizia => _p.getInt('ultima_pulizia') ?? 0;
   set ultimaPulizia(int v) => _p.setInt('ultima_pulizia', v);
 
+  /// Sotto questo numero l'app va aggiornata per forza; 0: nessun obbligo.
+  int get versioneMinima => _p.getInt('versione_minima') ?? 0;
+  set versioneMinima(int v) => _p.setInt('versione_minima', v);
+
   void _testo(String chiave, String? v) =>
       v == null ? _p.remove(chiave) : _p.setString(chiave, v);
 
