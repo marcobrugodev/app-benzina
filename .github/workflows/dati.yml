@@ -6,10 +6,14 @@ name: Dati carburanti
 on:
   schedule:
     # Orari UTC. Il MIMIT pubblica verso le 7:50 UTC. GitHub a volte salta o
-    # ritarda un giro: gli altri servono di riserva e, se i dati sono gia'
-    # online, non pubblicano niente.
-    - cron: "17 8 * * *"
-    - cron: "43 9 * * *"
+    # ritarda un giro anche di ore: al mattino ne chiediamo diversi, cosi' il
+    # primo che parte porta i prezzi nuovi. Se i dati sono gia' online, gli
+    # altri non pubblicano niente.
+    - cron: "57 7 * * *"
+    - cron: "17,37 8 * * *"
+    - cron: "3,23,43 9 * * *"
+    - cron: "13,43 10 * * *"
+    - cron: "23 11 * * *"
     - cron: "7 12 * * *"
     - cron: "37 16 * * *"
   # Anche quando cambia questo lavoro.
